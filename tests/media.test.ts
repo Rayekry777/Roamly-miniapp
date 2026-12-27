@@ -20,7 +20,7 @@ describe("imageUrl", () => {
   });
   it("为服务端相对路径补全资源域名", () => {
     expect(imageUrl("/blogs/a.webp")).toBe(
-      "http://127.0.0.1:8081/blogs/a.webp",
+      "http://192.168.126.129:18080/blogs/a.webp",
     );
   });
   it("为空图片返回本地占位图", () => {

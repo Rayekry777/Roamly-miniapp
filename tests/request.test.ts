@@ -23,7 +23,7 @@ describe("request", () => {
     const result = await request<{ id: string }>("/v1/users/me");
     expect(result.data?.id).toBe("1");
     expect(vi.mocked(wx.request).mock.calls[0]?.[0].url).toBe(
-      "http://127.0.0.1:8081/v1/users/me",
+      "http://192.168.126.129:18080/api/v1/users/me",
     );
     expect(vi.mocked(wx.request).mock.calls[0]?.[0].header).toEqual({
       Authorization: "Bearer token",
@@ -69,7 +69,7 @@ describe("request", () => {
       statusCode: 401,
     });
     expect(authStore.token).toBe("");
-    expect(removeStorageSync).toHaveBeenCalledWith("roamly_satoken_v1");
+    expect(removeStorageSync).toHaveBeenCalledWith("roamly_satoken_v1_cloud_dev");
     expect(navigateTo).toHaveBeenCalledTimes(1);
   });
 
@@ -108,7 +108,7 @@ describe("request", () => {
     expect(attempts).toBe(2);
     expect(vi.mocked(wx.request).mock.calls[1]?.[0].header).toEqual({});
     expect(vi.mocked(wx.navigateTo)).not.toHaveBeenCalled();
-    expect(removeStorageSync).toHaveBeenCalledWith("roamly_satoken_v1");
+    expect(removeStorageSync).toHaveBeenCalledWith("roamly_satoken_v1_cloud_dev");
   });
 
   it("保留服务端字段错误供表单定位", async () => {

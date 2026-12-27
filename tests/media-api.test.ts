@@ -38,7 +38,7 @@ describe("media asset API", () => {
       "/media/user/post/7/2026/09/example.webp",
     );
     expect(vi.mocked(wx.uploadFile).mock.calls[0]?.[0]).toMatchObject({
-      url: "http://127.0.0.1:8081/v1/media/images",
+      url: "http://192.168.126.129:18080/api/v1/media/images",
       filePath: "temp/example.webp",
       name: "file",
       formData: { purpose: "POST" },
@@ -65,7 +65,7 @@ describe("media asset API", () => {
     await deleteMediaImage("9223372036854775807");
 
     expect(vi.mocked(wx.request).mock.calls[0]?.[0]).toMatchObject({
-      url: "http://127.0.0.1:8081/v1/media/images/9223372036854775807",
+      url: "http://192.168.126.129:18080/api/v1/media/images/9223372036854775807",
       method: "DELETE",
       header: { Authorization: "Bearer token-value" },
     });

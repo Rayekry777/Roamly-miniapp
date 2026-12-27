@@ -28,14 +28,14 @@ describe("temporary media cleanup", () => {
     deleteMediaImageMock.mockRejectedValueOnce(new Error("network"));
 
     await expect(deleteTemporaryImage("media-1")).rejects.toThrow("network");
-    expect(JSON.parse(storage.get("roamly_media_cleanup_v1") || "[]")).toEqual([
-      "media-1",
-    ]);
+    expect(
+      JSON.parse(storage.get("roamly_media_cleanup_v1_cloud_dev") || "[]"),
+    ).toEqual(["media-1"]);
 
     deleteMediaImageMock.mockResolvedValueOnce({ data: null });
     await flushMediaCleanupQueue();
 
     expect(deleteMediaImageMock).toHaveBeenCalledTimes(2);
-    expect(storage.has("roamly_media_cleanup_v1")).toBe(false);
+    expect(storage.has("roamly_media_cleanup_v1_cloud_dev")).toBe(false);
   });
 });

@@ -22,7 +22,7 @@ Roamly 消费者端是原生微信小程序，负责内容浏览、本地生活�
 
 ### 会话、环境与故障恢复
 
-- 手机号验证码登录后保存 Sa-Token 会话，Token 键为 `roamly_satoken_v1`；401 自动清理会话并把私有页面导向登录。
+- 登录后保存 Sa-Token 会话。开发版会话和媒体清理队列使用独立的 `_cloud_dev` 后缀，防止混用单体环境的数据。401 自动清理当前会话并把私有页面导向登录。
 - `miniprogram/config/env.ts` 按开发版、体验版、正式版隔离 API 地址。体验版和正式版的 `apiBaseUrl` 保留 Nginx `/api` 前缀，业务代码只写 `/v1/**`。
 - 请求支持超时、网络错误和重复提交保护；页面用请求序列号丢弃过期响应，避免快速切换筛选条件时出现旧数据覆盖新数据。
 
@@ -64,6 +64,6 @@ npm run verify
 
 `build:npm` 会生成微信运行所需的 `miniprogram/miniprogram_npm`。仓库中的 `project.config.json` 使用游客 AppID，真实 AppID 写入被 Git 忽略的 `project.private.config.json`，不要提交真实值。
 
-真机联调时，手机和电脑需在同一局域网；开发版可访问本机 `8081` 服务，并在开发者工具中关闭合法域名校验。开发环境地址或网络变化后，同步调整 `deviceDevelopEnvironment`。
+开发版经 `miniprogram/config/env.ts` 中的 `developGateway` 访问微服务。当前网关为 `http://192.168.126.129:18080`，业务请求使用 `/api/v1`，公开媒体使用网关根路径。开发者工具本地调试需要允许开发域名。真机需能访问虚拟机网段，仅连入电脑所在 Wi-Fi 可能无法直连 VMware NAT 地址。体验和正式版仍使用各自的 HTTPS 配置。
 
 计费与补贴计算统一见 [计费、补贴与结算计算细节](../Roamly/docs/project-details/计费、补贴与结算计算细节.md)，页面操作说明继续维护在本项目对应细节文档。

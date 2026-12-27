@@ -1,7 +1,8 @@
+import { backendStorageKey } from "../config/env";
 import { deleteMediaImage, uploadMediaImage } from "../api/media";
 import type { MediaAsset, MediaUploadPurpose } from "../types";
 
-const CLEANUP_QUEUE_KEY = "roamly_media_cleanup_v1";
+const CLEANUP_QUEUE_KEY = () => backendStorageKey("roamly_media_cleanup_v1");
 let cleanupPromise: Promise<void> | null = null;
 
 export async function uploadTemporaryImage(
@@ -27,7 +28,7 @@ export function enqueueMediaCleanup(mediaId: string): void {
   if (!mediaId) return;
   const queue = new Set(readCleanupQueue());
   queue.add(mediaId);
-  wx.setStorageSync(CLEANUP_QUEUE_KEY, JSON.stringify([...queue]));
+  wx.setStorageSync(CLEANUP_QUEUE_KEY(), JSON.stringify([...queue]));
 }
 
 export function flushMediaCleanupQueue(): Promise<void> {
@@ -51,7 +52,7 @@ async function flushCleanupQueue(): Promise<void> {
 }
 
 function readCleanupQueue(): string[] {
-  const value = wx.getStorageSync(CLEANUP_QUEUE_KEY) as string | string[];
+  const value = wx.getStorageSync(CLEANUP_QUEUE_KEY()) as string | string[];
   if (!value) return [];
   try {
     const parsed = typeof value === "string" ? JSON.parse(value) : value;
@@ -65,6 +66,7 @@ function readCleanupQueue(): string[] {
 
 function removeFromCleanupQueue(mediaId: string): void {
   const queue = readCleanupQueue().filter((item) => item !== mediaId);
-  if (queue.length) wx.setStorageSync(CLEANUP_QUEUE_KEY, JSON.stringify(queue));
-  else wx.removeStorageSync(CLEANUP_QUEUE_KEY);
+  if (queue.length)
+    wx.setStorageSync(CLEANUP_QUEUE_KEY(), JSON.stringify(queue));
+  else wx.removeStorageSync(CLEANUP_QUEUE_KEY());
 }

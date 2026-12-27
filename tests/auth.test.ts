@@ -47,7 +47,7 @@ describe("login flow", () => {
       },
     });
     apiMocks.getMe.mockImplementation(async () => {
-      expect(storage.get("roamly_satoken_v1")).toBe("new-token");
+      expect(storage.get("roamly_satoken_v1_cloud_dev")).toBe("new-token");
       return { code: "OK", message: "操作成功", data: user };
     });
 
@@ -73,7 +73,7 @@ describe("login flow", () => {
     await expect(loginByCode("13800138000", "123456")).rejects.toThrow(
       "当前用户获取失败",
     );
-    expect(storage.get("roamly_satoken_v1")).toBeUndefined();
+    expect(storage.get("roamly_satoken_v1_cloud_dev")).toBeUndefined();
     expect(authStore.token).toBe("");
     expect(authStore.user).toBeNull();
   });
