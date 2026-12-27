@@ -1,5 +1,5 @@
 {
-  "navigationStyle":"custom",
-  "disableScroll":true,
-  "usingComponents":{"app-navbar":"/components/app-navbar/index","t-icon":"tdesign-miniprogram/icon/icon"}
+  "navigationStyle": "custom",
+  "disableScroll": true,
+  "usingComponents": { "assistant-panel": "/components/assistant-panel/index" }
 }

@@ -1,0 +1,39 @@
+<app-navbar title="助手记忆" back />
+<view class="settings">
+  <view wx:if="{{error}}" class="error">{{error}}<text bind:tap="refresh"> 重新加载</text></view>
+  <view wx:if="{{!loaded && busy}}" class="hint">正在读取你的偏好…</view>
+  <block wx:if="{{loaded}}">
+    <view class="panel intro"><view class="eyebrow">个性化推荐</view>
+      <view class="bar">
+        <view class="label">自动学习</view>
+        <button class="pill" disabled="{{busy}}" bind:tap="toggleLearning">{{profile.learningEnabled?'暂停学习':'恢复学习'}}</button>
+      </view>
+      <view class="hint">{{profile.learningEnabled?'已开启。助手会从你的对话、浏览、收藏和消费中学习偏好，用于下次推荐。':'已暂停。助手不会学习新偏好，已有记忆可继续管理。'}}</view>
+      <view class="hint">临时预算和同行者的要求只用于当次推荐。修改记忆不会删除历史对话。</view>
+    </view>
+    <view class="bar heading">
+      <view>我的偏好 · {{profile.items.length}}</view>
+      <button wx:if="{{profile.items.length}}" class="link" disabled="{{busy}}" bind:tap="clear">清空全部</button>
+    </view>
+    <view class="panel hint" wx:if="{{!profile.items.length}}">还没有保存偏好。你可以告诉助手平常喜欢吃什么。</view>
+    <view class="panel" wx:for="{{profile.items}}" wx:key="id">
+      <view class="bar"><text class="hint">{{item.label}}</text><text class="date">{{item.date}}</text></view>
+      <view class="label">{{item.value}}</view>
+      <view class="hint">{{item.source}}</view>
+      <view wx:if="{{editing===item.id}}">
+        <picker wx:if="{{item.options.length}}" range="{{item.options}}" bind:change="choose" disabled="{{busy}}">
+          <view class="field">{{draft}} · 点击选择</view>
+        </picker>
+        <input wx:else class="field" value="{{draft}}" maxlength="32" bind:input="input" disabled="{{busy}}" />
+        <view class="actions">
+          <button class="link" bind:tap="cancel" disabled="{{busy}}">取消</button>
+          <button class="pill" bind:tap="save" disabled="{{busy || !draft || draft===item.value}}">保存</button>
+        </view>
+      </view>
+      <view wx:else class="actions">
+        <button class="link" disabled="{{busy}}" data-id="{{item.id}}" bind:tap="remove">删除</button>
+        <button class="pill" disabled="{{busy}}" data-id="{{item.id}}" bind:tap="edit">修改</button>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,8 +1,99 @@
-.entry {display:flex;align-items:center;gap:14rpx;background:linear-gradient(105deg,#fff0ea,#fff7f3 55%,#f3efff);border:1rpx solid #ffded6;border-radius:26rpx;padding:18rpx 22rpx;margin:18rpx 24rpx;color:#482823}
-.sound {display:flex;gap:4rpx;align-items:center;justify-content:center;background:#f45548;width:56rpx;height:56rpx;border-radius:50%}
-.sound view {width:4rpx;background:white;border-radius:4rpx;height:12rpx}
-.sound view:nth-child(2),.sound view:nth-child(4){height:22rpx}
-.sound view:nth-child(3){height:32rpx}
-.label{font-size:27rpx;font-weight:650}
-.hint{flex:1;font-size:22rpx;color:#825952;text-align:right}
-.entry:active{opacity:.75}
+.entry,
+.sound {
+  display: flex;
+  align-items: center;
+}
+
+.entry {
+  margin: 16rpx 24rpx 20rpx;
+  padding: 16rpx 20rpx;
+  gap: 14rpx;
+  min-height: 88rpx;
+  box-sizing: border-box;
+  border-radius: 28rpx;
+  background: linear-gradient(110deg, #fff0e9, #fff9f7);
+  border: 1rpx solid #ffdcd3;
+  color: #242331;
+}
+
+.sound {
+  width: 54rpx;
+  height: 54rpx;
+  border-radius: 50%;
+  justify-content: center;
+  gap: 3rpx;
+  background: #ff5f57;
+  color: white;
+  flex: none;
+}
+
+.sound view {
+  width: 4rpx;
+  height: 12rpx;
+  border-radius: 4rpx;
+  background: currentcolor;
+}
+
+.sound view:nth-child(2) {
+  height: 21rpx;
+}
+
+.sound view:nth-child(3) {
+  height: 30rpx;
+}
+
+.sound view:nth-child(4) {
+  height: 18rpx;
+}
+
+.label {
+  font-size: 28rpx;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.hint {
+  min-width: 0;
+  flex: 1;
+  color: #785b57;
+  font-size: 24rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.small {
+  margin: 0;
+  padding: 0 12rpx;
+  min-height: 72rpx;
+  height: 72rpx;
+  gap: 6rpx;
+  justify-content: center;
+  border: 0;
+  border-radius: 18rpx;
+  color: #ad342f;
+}
+
+.small .sound {
+  width: 28rpx;
+  height: 32rpx;
+  gap: 2rpx;
+  background: transparent;
+  color: #d94d44;
+}
+
+.small .sound view {
+  width: 3rpx;
+}
+
+.small .label {
+  font-size: 22rpx;
+}
+
+.disabled {
+  opacity: 0.55;
+}
+
+.pressed {
+  opacity: 0.76;
+}

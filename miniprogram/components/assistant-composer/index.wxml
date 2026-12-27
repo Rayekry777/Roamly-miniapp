@@ -1,0 +1,10 @@
+<view class="transcript" wx:if="{{transcript}}">{{transcript}}</view>
+<view class="editor">
+  <view class="mic" wx:if="{{voice}}" aria-role="button" aria-label="{{speak?'切换键盘':'切换语音'}}" bind:tap="toggle"><t-icon name="{{speak?'keyboard':'microphone'}}" size="42rpx"/></view>
+  <view wx:if="{{speak&&voice}}" class="hold {{recording?'on':''}} {{cancelling?'cancel':''}}" bind:touchstart="gesture" catch:touchmove="gesture" bind:touchend="gesture" bind:touchcancel="gesture">
+    {{cancelling?'松开取消':recording?'松开发送 · 上滑取消':waiting?'正在识别…':'按住说话'}}
+  </view>
+  <textarea wx:else class="field" value="{{value}}" maxlength="300" placeholder="问问门店、套餐或订单" placeholder-class="placeholder" bind:input="edit" bind:confirm="send" show-confirm-bar="{{false}}" adjust-position="{{false}}" auto-height confirm-type="send" cursor-spacing="8" />
+  <view wx:if="{{pending&&(!value||speak)}}" class="stop" aria-role="button" bind:tap="stop"><view/>停止</view>
+  <view wx:elif="{{!speak}}" class="send {{!value||disabled?'off':''}}" aria-role="button" aria-label="发送" bind:tap="send"><t-icon name="arrow-up" size="40rpx" />发送</view>
+</view>

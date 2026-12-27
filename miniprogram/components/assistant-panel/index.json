@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "usingComponents": {
+    "t-icon": "tdesign-miniprogram/icon/icon",
+    "assistant-message": "/components/assistant-message/index",
+    "assistant-composer": "/components/assistant-composer/index"
+  }
+}

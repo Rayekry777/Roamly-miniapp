@@ -1,0 +1,26 @@
+<view class="message {{item.mine?'mine':''}}">
+  <text wx:if="{{item.text}}" class="bubble" user-select>{{item.text}}</text>
+  <view wx:for="{{item.cards}}" wx:for-item="card" wx:key="id" class="card {{card.button?'preview':''}}" bind:tap="tap" data-op="open" data-index="{{index}}">
+    <view class="row">
+      <text class="tag">{{card.tag}}{{card.kind==='SHOP'||card.kind==='PRODUCT'?' · '+(item.ordinal||index+1):''}}</text>
+      <text wx:if="{{card.amount}}" class="amount">{{card.amount}}</text>
+    </view>
+    <view class="row">
+      <text class="name">{{card.title}}</text>
+      <t-icon wx:if="{{card.url}}" name="chevron-right" size="36rpx" color="#655a56"/>
+    </view>
+    <view wx:if="{{card.dining}}" class="dining">{{card.dining}}</view>
+    <view wx:if="{{card.detail}}" class="description">{{card.detail}}</view>
+    <view wx:if="{{card.route}}" class="description">{{card.route}}</view>
+    <view wx:if="{{card.target}}" class="map" catch:tap="tap" data-op="map" data-index="{{index}}" aria-role="button"><t-icon name="location" size="30rpx"/> 打开地图导航</view>
+    <view wx:if="{{card.button}}">
+      <view wx:if="{{card.actionId&&card.actionId===action}}" class="description">{{card.expiry}} 前有效，点击后提交</view>
+      <button class="confirm" disabled="{{!card.actionId||card.actionId!==action}}" catch:tap="tap" data-op="confirm" data-index="{{index}}">{{card.actionId&&card.actionId===action?card.button:'卡片已关闭'}}</button>
+    </view>
+  </view>
+  <view class="evidence" wx:for="{{item.evidence}}" wx:for-item="source" wx:key="*this">{{source}}</view>
+  <view class="warning" wx:for="{{item.warnings}}" wx:for-item="note" wx:key="*this">{{note}}</view>
+  <view wx:if="{{item.followUp}}" class="follow">{{item.followUp}}</view>
+  <view class="status" wx:if="{{item.stopped||item.badge}}">{{item.stopped?'已停止':item.badge}}</view>
+  <button wx:if="{{item.orderUrl}}" class="confirm" data-op="order" bind:tap="tap">{{item.orderLabel}}</button>
+</view>

@@ -1,0 +1,318 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-sizing: border-box;
+  background: linear-gradient(172deg, #fff0e8 0, #fff9f7 16%, #f8f8f9 56%);
+  color: #23222a;
+  font-size: 28rpx;
+  overflow: hidden;
+}
+
+.half {
+  border-radius: 40rpx 40rpx 0 0;
+}
+
+.grip,
+.toolbar,
+.icon,
+.brand,
+.mark,
+.tool,
+.overline,
+.choice,
+.progress,
+.chip,
+.actions {
+  display: flex;
+  align-items: center;
+}
+
+.grip,
+.icon,
+.mark,
+.actions {
+  justify-content: center;
+}
+
+.grip {
+  height: 44rpx;
+  flex-shrink: 0;
+}
+
+.grip view {
+  height: 8rpx;
+  width: 88rpx;
+  background: #c8bebb;
+  border-radius: 8rpx;
+}
+
+.toolbar {
+  padding-left: 8rpx;
+  flex-shrink: 0;
+  min-height: 88rpx;
+}
+
+.brand {
+  gap: 12rpx;
+  flex: 1;
+  font-weight: 750;
+  letter-spacing: -1rpx;
+  font-size: 36rpx;
+}
+
+.mark {
+  background: #ff5f57;
+  gap: 3rpx;
+  border-radius: 50%;
+  width: 46rpx;
+  height: 46rpx;
+  transform: rotate(-12deg);
+}
+
+.mark view {
+  width: 4rpx;
+  height: 10rpx;
+  border-radius: 5rpx;
+  background: #fff;
+}
+
+.mark view:nth-child(2),
+.mark view:nth-child(4) {
+  height: 20rpx;
+}
+
+.mark view:nth-child(3) {
+  height: 30rpx;
+}
+
+.icon {
+  height: 88rpx;
+  width: 82rpx;
+  flex: none;
+}
+
+.tools,
+.chips {
+  box-sizing: border-box;
+  padding: 0 24rpx;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tool,
+.chip {
+  display: inline-flex;
+  gap: 7rpx;
+  vertical-align: middle;
+  min-height: 68rpx;
+  padding: 0 14rpx;
+  font-size: 25rpx;
+  margin-right: 8rpx;
+}
+
+.tool {
+  color: #594f51;
+}
+
+.place {
+  font-weight: 600;
+  color: #a73932;
+}
+
+.history {
+  min-height: 0;
+  height: 0;
+  flex: 1;
+}
+
+.history-name,
+.more {
+  text-align: center;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #6d6670;
+  padding: 18rpx;
+  overflow-wrap: anywhere;
+}
+
+.more,
+.info text {
+  color: #a53732;
+  font-weight: 600;
+}
+
+.intro {
+  padding: 10vh 38rpx 50rpx;
+}
+
+.overline {
+  gap: 10rpx;
+  font-weight: 600;
+  font-size: 26rpx;
+  color: #a63831;
+}
+
+.sun {
+  width: 22rpx;
+  height: 22rpx;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.heading {
+  font-size: 52rpx;
+  letter-spacing: -2rpx;
+  font-weight: 750;
+  margin: 20rpx 0 10rpx;
+}
+
+.subtitle {
+  font-size: 28rpx;
+  color: #6f6466;
+  margin-bottom: 36rpx;
+  line-height: 1.6;
+}
+
+.prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.choice {
+  gap: 12rpx;
+  background: #fff;
+  box-shadow: 0 6rpx 24rpx #603e2310;
+  border-radius: 24rpx;
+  padding: 22rpx 26rpx;
+  justify-content: space-between;
+  min-height: 52rpx;
+}
+
+.half .intro {
+  padding: 10rpx 28rpx 24rpx;
+}
+
+.half .heading {
+  font-size: 34rpx;
+  margin: 0 0 8rpx;
+}
+
+.half .subtitle {
+  display: none;
+}
+
+.half .prompts {
+  flex-flow: row wrap;
+  margin-top: 20rpx;
+}
+
+.half .choice {
+  padding: 14rpx 22rpx;
+  font-size: 26rpx;
+}
+
+.pressed {
+  opacity: 0.68;
+}
+
+.message {
+  margin: 26rpx 26rpx 16rpx;
+}
+
+.progress {
+  margin: 16rpx 32rpx;
+  color: #675e62;
+  gap: 14rpx;
+  font-size: 26rpx;
+}
+
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.spacer {
+  height: 24rpx;
+}
+
+.jump {
+  align-self: center;
+  padding: 14rpx 28rpx;
+  font-size: 24rpx;
+  background: #2b2930;
+  color: white;
+  border-radius: 90rpx;
+  margin: 8rpx;
+}
+
+.dock {
+  background: #fff;
+  border-radius: 36rpx 36rpx 0 0;
+  box-shadow: 0 -10rpx 46rpx #39221c08;
+  padding: 16rpx 0 calc(8rpx + env(safe-area-inset-bottom));
+  flex-shrink: 0;
+}
+
+.typing {
+  padding-bottom: 8rpx;
+}
+
+.info {
+  padding: 8rpx 28rpx;
+  color: #7c4742;
+  font-size: 25rpx;
+  line-height: 1.5;
+}
+
+.control,
+.actions .option {
+  background: #302b30;
+  color: #fff;
+  border-radius: 50rpx;
+  padding: 21rpx 28rpx;
+  margin: 10rpx 22rpx;
+  text-align: center;
+}
+
+.chip {
+  padding: 0 22rpx;
+  min-height: 60rpx;
+  background: #f5f5f6;
+  border-radius: 64rpx;
+  margin: 0 12rpx 10rpx 0;
+}
+
+.active {
+  background: #fff1ec;
+  color: #a4312e;
+}
+
+.active text {
+  overflow: hidden;
+  max-width: 370rpx;
+  text-overflow: ellipsis;
+}
+
+.fine {
+  font-size: 22rpx;
+  color: #766e72;
+  text-align: center;
+  margin: 6rpx 0;
+}
+@media (height <=650px) {
+  .intro {
+    padding-top: 24rpx;
+  }
+
+  .half .fine {
+    display: none;
+  }
+
+  .grip {
+    height: 35rpx;
+  }
+}

@@ -8,7 +8,7 @@
   "subpackages": [
     {
       "root": "package-ai",
-      "pages": ["pages/chat/index"]
+      "pages": ["pages/chat/index", "pages/memory/index", "pages/history/index"]
     },
     {
       "root": "package-shop",
@@ -57,9 +57,9 @@
   ],
   "window": {
     "navigationBarTitleText": "Roamly",
-    "navigationBarBackgroundColor": "#f4f5fb",
+    "navigationBarBackgroundColor": "#f7f6f6",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f4f5fb",
+    "backgroundColor": "#f7f6f6",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
@@ -75,9 +75,11 @@
     ]
   },
   "permission": {
-    "scope.userLocation": { "desc": "用于查询您附近的店铺并计算距离" }
+    "scope.userLocation": {
+      "desc": "用于查询附近店铺、计算距离和按自选起点规划路线"
+    }
   },
-  "requiredPrivateInfos": ["getLocation"],
+  "requiredPrivateInfos": ["getLocation", "chooseLocation"],
   "lazyCodeLoading": "requiredComponents",
   "renderer": "webview",
   "style": "v2",

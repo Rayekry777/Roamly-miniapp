@@ -1,0 +1,106 @@
+page {
+  background: #f8f8f9;
+  color: #28252a;
+}
+
+.settings {
+  padding: 24rpx 26rpx calc(36rpx + env(safe-area-inset-bottom));
+}
+
+.panel {
+  padding: 26rpx;
+  border-radius: 28rpx;
+  background: white;
+  box-shadow: 0 6rpx 24rpx #28113006;
+  margin-bottom: 18rpx;
+}
+
+.intro {
+  background: linear-gradient(145deg, #ffebe2, #fff);
+  border: 1rpx solid #ffdfd5;
+}
+
+.bar,
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.heading {
+  margin: 34rpx 0 14rpx;
+  font-size: 34rpx;
+  font-weight: 650;
+}
+
+.label {
+  font-size: 34rpx;
+  font-weight: 700;
+  margin: 10rpx 0;
+}
+
+.hint,
+.date,
+.error {
+  font-size: 26rpx;
+  color: #665b63;
+  line-height: 1.6;
+  margin: 8rpx 0;
+}
+
+.date {
+  font-size: 23rpx;
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-top: 14rpx;
+}
+
+.pill,
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  line-height: 1.4;
+  min-height: 78rpx;
+  font-size: 26rpx;
+  font-weight: 550;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 64rpx;
+  background: transparent;
+  padding: 10rpx 22rpx;
+  width: auto !important;
+}
+
+.pill::after,
+.link::after {
+  border: 0;
+}
+
+.link,
+.eyebrow,
+.error {
+  color: #ad3c37;
+}
+
+.pill {
+  background: #302c34;
+  color: #fff;
+}
+
+.eyebrow {
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.field {
+  background: #f7f6f8;
+  font-size: 30rpx;
+  padding: 24rpx;
+  border-radius: 20rpx;
+  margin-top: 20rpx;
+}

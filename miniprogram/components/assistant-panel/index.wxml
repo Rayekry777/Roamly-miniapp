@@ -1,0 +1,59 @@
+<view class="panel {{sheet&&!full&&!keyboard?'half':'wide'}}" style="height:{{dragHeight?dragHeight+'px':(sheet&&!full&&!keyboard?'55vh':'100vh')}};padding-bottom:{{keyboard}}px">
+  <view wx:if="{{sheet}}" class="grip" style="padding-top:{{full||keyboard?inset:0}}px" bind:touchstart="startDrag" catch:touchmove="track" bind:touchend="drag" bind:touchcancel="resetDrag" bind:tap="expand"><view/></view>
+  <view class="toolbar" style="padding-top:{{sheet?0:inset}}px;padding-right:{{!sheet||full||keyboard?capsule:12}}px">
+    <view class="icon" bind:tap="close" aria-role="button" aria-label="关闭助手"><t-icon name="{{sheet?'close':'chevron-left'}}" size="42rpx"/></view>
+    <view class="brand"><view class="mark"><view/><view/><view/><view/><view/></view><text>Roamly</text></view>
+    <view wx:if="{{sheet&&!keyboard}}" class="icon" bind:tap="expand" aria-role="button" aria-label="{{full?'收起':'展开'}}"><t-icon name="{{full?'chevron-down':'chevron-up'}}" size="42rpx"/></view>
+    <view wx:if="{{!checking}}" class="icon" bind:tap="command" data-op="new" aria-role="button" aria-label="新建对话"><t-icon name="add" size="42rpx"/></view>
+  </view>
+  <scroll-view class="tools" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="tool place"><t-icon name="location" size="28rpx"/>{{city}}</view>
+    <view wx:if="{{hasHistory&&!checking}}" class="tool" bind:tap="command" data-op="history"><t-icon name="history" size="30rpx"/>历史</view>
+    <view wx:if="{{hasMemory}}" class="tool" bind:tap="command" data-op="memory"><t-icon name="heart" size="28rpx"/>记忆</view>
+    <view wx:if="{{hasRoute}}" class="tool" bind:tap="command" data-op="origin">{{originLabel?originLabel+' ×':'路线起点'}}</view>
+    <view wx:if="{{audioReady&&tts}}" class="tool" bind:tap="command" data-op="mute">{{muted?'开启播报':'关闭播报'}}</view>
+    <view wx:elif="{{audioAvailable&&!audioReady&&ready&&!busy}}" class="tool" bind:tap="command" data-op="reconnect">重连语音</view>
+  </scroll-view>
+  <scroll-view class="history" scroll-y enhanced scroll-anchoring scroll-into-view="{{anchor}}" bind:scroll="scrolling">
+    <view wx:if="{{more}}" class="more" bind:tap="older">{{olderBusy?'正在同步…':'查看更早的消息'}}</view>
+    <view wx:if="{{title}}" class="history-name">{{title}}</view>
+    <view wx:if="{{!messages.length&&!busyHistory&&!crossCity}}" class="intro">
+      <view class="overline" wx:if="{{!sheet||full}}"><view class="sun"/> {{city}} · 今日灵感</view>
+      <view class="heading">{{pageLabel&&source==='SHOP'?'想了解这家店的什么？':pageLabel&&source==='PRODUCT'?'这个套餐适合你吗？':pageLabel&&source==='ORDER'?'需要我帮你查订单吗？':pageLabel&&source==='VOUCHER'?'看看你的券怎么用？':'今天，去哪儿逛逛？'}}</view>
+      <view class="subtitle">{{mode==='基础查询'?'AI 暂不可用，可继续查门店、套餐和订单。':'说说预算、人数或口味，我来帮你选。'}}</view>
+      <view class="prompts">
+        <view class="choice" wx:for="{{quick}}" wx:key="*this" bind:tap="ask" data-text="{{item}}" hover-class="pressed">
+          <text>{{item}}</text><t-icon name="arrow-right-up" size="30rpx" color="#bd453e"/>
+        </view>
+      </view>
+    </view>
+    <view wx:for="{{messages}}" wx:key="id" id="msg-{{item.id}}" class="message">
+      <assistant-message item="{{item}}" action="{{ready&&canTrade&&!busy&&!waiting&&!recording&&!pendingTurn&&!checking&&!crossCity?currentAction:''}}" bind:inputaction="event"/>
+    </view>
+    <view wx:if="{{busy}}" class="progress"><view class="dot"/>{{checking?'正在核对提交结果…':progress||'正在连接…'}}</view>
+    <view id="end-of-thread" class="spacer"/>
+  </scroll-view>
+  <view wx:if="{{unread}}" class="jump" bind:tap="bottom">有新内容 ↓</view>
+  <view class="dock {{keyboard?'typing':''}}">
+    <view class="info" wx:if="{{notice}}">{{notice}}
+      <text wx:if="{{!checking&&!pendingTurn&&!ready&&!busy&&!busyHistory&&!staleHistory&&!crossCity}}" data-op="reconnect" bind:tap="command"> 重新连接</text>
+    </view>
+    <view wx:if="{{crossCity}}" class="info">这段对话在{{city}}。切换到{{crossCity}}后，请选择
+      <view class="actions"><view class="option" data-op="continue" bind:tap="command">继续聊{{city}}</view><view class="option" data-op="new" bind:tap="command">在{{crossCity}}新建</view></view>
+    </view>
+    <view wx:elif="{{staleHistory}}" class="control" data-op="refresh" bind:tap="command">同步最新记录</view>
+    <view wx:elif="{{checking}}" class="control" data-op="check" bind:tap="command">核对提交结果</view>
+    <block wx:else>
+      <view wx:if="{{pendingTurn&&!busy}}" class="control" data-op="resume" bind:tap="command">查询原问题进度</view>
+      <scroll-view wx:if="{{pageLabel||chips.length}}" class="chips" scroll-x enhanced show-scrollbar="{{false}}">
+        <view wx:if="{{pageLabel}}" class="chip active" data-key="source" bind:tap="remove"><text>{{pageLabel}}</text> ×</view>
+        <view wx:for="{{chips}}" wx:key="key" class="chip active" data-key="{{item.key}}" bind:tap="remove">{{item.label}} ×</view>
+      </scroll-view>
+      <scroll-view wx:if="{{messages.length&&quick.length&&!pendingTurn&&!draft&&!keyboard}}" class="chips" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="chip" wx:for="{{quick}}" wx:key="*this" data-text="{{item}}" bind:tap="ask">{{item}}</view>
+      </scroll-view>
+      <assistant-composer value="{{draft}}" disabled="{{!ready||busyHistory||(!pendingTurn&&busy)||(pendingTurn&&!canInterrupt)}}" pending="{{!!pendingTurn&&canInterrupt}}" recording="{{recording}}" cancelling="{{cancel}}" waiting="{{waiting}}" transcript="{{transcript}}" voice="{{audioReady&&asr}}" bind:inputaction="event"/>
+    </block>
+    <view wx:if="{{!keyboard&&!crossCity}}" class="fine">{{mode==='基础查询'?'基础查询 · 助手交易已暂停':hasHistory?'对话同步至历史 · 交易需点击确认':'下单与取消均需点击卡片确认'}}</view>
+  </view>
+</view>

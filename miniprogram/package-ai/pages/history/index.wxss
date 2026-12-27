@@ -1,0 +1,81 @@
+page {
+  background: #f8f8f9;
+}
+
+.history {
+  padding: 38rpx 26rpx calc(36rpx + env(safe-area-inset-bottom));
+  color: #28252a;
+}
+
+.lead {
+  font-size: 42rpx;
+  font-weight: 700;
+}
+
+.note,
+.empty,
+.retry {
+  font-size: 26rpx;
+  color: #695f65;
+  line-height: 1.6;
+  margin: 12rpx 0 36rpx;
+}
+
+.card {
+  border-radius: 28rpx;
+  margin-bottom: 20rpx;
+  padding: 24rpx 26rpx 6rpx;
+  background: white;
+  box-shadow: 0 6rpx 24rpx #28113006;
+}
+
+.row,
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.title {
+  font-size: 32rpx;
+  line-height: 1.45;
+  font-weight: 600;
+  min-height: 90rpx;
+  padding: 12rpx 0;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  font-size: 23rpx;
+  color: #776c71;
+  margin-right: auto;
+}
+
+.actions {
+  font-size: 26rpx;
+  justify-content: flex-end;
+  color: #645961;
+}
+
+.actions view {
+  padding: 22rpx 10rpx;
+}
+
+.accent,
+.retry {
+  color: #ae342e;
+}
+
+.empty {
+  text-align: center;
+  padding: 80rpx 0;
+}
+
+.field {
+  background: #f6f6f7;
+  border-radius: 20rpx;
+  padding: 16rpx 22rpx;
+  margin: 20rpx 0;
+  font-size: 30rpx;
+}

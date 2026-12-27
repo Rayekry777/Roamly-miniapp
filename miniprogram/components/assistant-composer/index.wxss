@@ -1,0 +1,97 @@
+.editor,
+.stop,
+.mic,
+.send,
+.hold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.editor {
+  margin: 0 22rpx;
+  padding: 8rpx;
+  gap: 10rpx;
+  border: 2rpx solid #ece8e6;
+  border-radius: 42rpx;
+  background: #f8f8f9;
+}
+
+.mic {
+  width: 74rpx;
+  height: 78rpx;
+  flex-shrink: 0;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  max-height: 160rpx;
+  font-size: 30rpx;
+  line-height: 1.5;
+  padding: 8rpx 10rpx 8rpx 18rpx;
+  color: #22212b;
+}
+
+.placeholder {
+  color: #797378;
+  font-size: 27rpx;
+}
+
+.send,
+.stop {
+  height: 80rpx;
+  border-radius: 80rpx;
+  flex-shrink: 0;
+  min-width: 120rpx;
+  color: #fff;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.send {
+  background: #c53931;
+  padding: 0 8rpx;
+}
+
+.off {
+  color: #787277;
+  background: #eceaeb;
+}
+
+.stop {
+  background: #2f2c32;
+  gap: 10rpx;
+}
+
+.stop view {
+  width: 22rpx;
+  height: 22rpx;
+  border-radius: 5rpx;
+  background: #fff;
+}
+
+.hold {
+  height: 80rpx;
+  flex: 1;
+  font-size: 30rpx;
+  font-weight: 600;
+  border-radius: 60rpx;
+}
+
+.on {
+  background: #ffdfd8;
+}
+
+.cancel {
+  background: #c53931;
+  color: white;
+}
+
+.transcript {
+  padding: 10rpx 28rpx;
+  max-height: 128rpx;
+  overflow-y: auto;
+  font-size: 26rpx;
+  color: #594f50;
+}

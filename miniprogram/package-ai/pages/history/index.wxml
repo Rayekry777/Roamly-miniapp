@@ -1,0 +1,28 @@
+<app-navbar title="历史对话" back/>
+<view class="history">
+  <view class="lead">继续上次的探索</view>
+  <view class="note">对话在登录设备间同步。历史价格仅供参考，交易需重新确认。</view>
+  <view wx:if="{{error}}" class="retry" bind:tap="retry">{{error}} · 点击重试</view>
+  <view class="card" wx:for="{{items}}" wx:key="conversationId">
+    <view class="row meta">
+      <text>{{item.city}} · {{item.updated}}</text><text wx:if="{{item.activeTurnId}}">回答中</text>
+    </view>
+    <block wx:if="{{editId===item.conversationId}}">
+      <input value="{{draft}}" bind:input="edit" class="field" maxlength="60" focus placeholder="输入对话标题"/>
+      <view class="actions">
+        <view data-id="{{item.conversationId}}" data-op="cancel" bind:tap="tap">取消</view>
+        <view data-id="{{item.conversationId}}" data-op="save" class="accent" bind:tap="tap">保存</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="row title" data-id="{{item.conversationId}}" data-op="open" bind:tap="tap"><text>{{item.title||'新对话'}}</text><t-icon name="chevron-right" size="38rpx"/></view>
+      <view class="actions">
+        <text wx:if="{{item.expires}}" class="meta">{{item.expires}} 到期</text>
+        <view data-id="{{item.conversationId}}" data-op="edit" bind:tap="tap">重命名</view>
+        <view data-id="{{item.conversationId}}" data-op="delete" class="accent" bind:tap="tap">删除</view>
+      </view>
+    </block>
+  </view>
+  <view class="empty" wx:if="{{busy}}">正在同步…</view>
+  <view class="empty" wx:elif="{{!items.length&&!error}}"><t-icon name="history" size="76rpx"/><view>还没有对话，发出第一个问题吧。</view></view>
+</view>
