@@ -51,6 +51,12 @@ export function navigateToTab(url: string): void {
 }
 
 export function navigateAfterLogin(redirect: string): void {
+  // 详情页拉起登录后优先回到原实例，保留滚动位置及待打开的半屏。
+  if (redirect === "assistant:return") {
+    if (getCurrentPages().length > 1) wx.navigateBack();
+    else wx.switchTab({ url: "/pages/home/index" });
+    return;
+  }
   const path = redirect.split("?")[0] || "/pages/home/index";
   if (TAB_ROUTES.includes(path)) wx.switchTab({ url: path });
   else
