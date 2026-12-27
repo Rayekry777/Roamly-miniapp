@@ -11,7 +11,7 @@ describe("阶段 15 消费者设计基线", () => {
     expect(projectConfig.appid).toBe("touristappid");
   });
 
-  it("保留冻结的 Roamly 视觉令牌", () => {
+  it("保持双列社区与业务页面的统一视觉令牌", () => {
     const tokens = fs.readFileSync(
       path.resolve("miniprogram/styles/tokens.wxss"),
       "utf8",
@@ -19,11 +19,12 @@ describe("阶段 15 消费者设计基线", () => {
 
     expect(tokens).toContain("--roamly-primary: #ff5f57");
     expect(tokens).toContain("--roamly-accent: #8275ff");
+    expect(tokens).toContain("--roamly-action: #ba3542");
     expect(tokens).toContain("--roamly-text: #242331");
-    expect(tokens).toContain("--roamly-muted: #8f8d99");
-    expect(tokens).toContain("--roamly-bg: #f4f5fb");
+    expect(tokens).toContain("--roamly-muted: #68656e");
+    expect(tokens).toContain("--roamly-bg: #f7f6f6");
     expect(tokens).toContain("--roamly-surface: #ffffff");
-    expect(tokens).toContain("--roamly-border: #ececf3");
+    expect(tokens).toContain("--roamly-border: #eee9e7");
   });
 
   it("锁定消费者端动画基线", () => {

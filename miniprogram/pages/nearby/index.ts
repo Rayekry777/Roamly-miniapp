@@ -2,7 +2,38 @@ import { listShopTypeTree } from "../../services/shop";
 import type { ShopType } from "../../types";
 import { syncTabBar } from "../../utils/navigation";
 Page({
-  data: { categories: [] as ShopType[], loading: true, error: "" },
+  data: {
+    categories: [] as ShopType[],
+    loading: true,
+    error: "",
+    query: "",
+    category: "1",
+    sorts: [
+      { id: "SCORE", title: "高分优先" },
+      { id: "SALES", title: "人气热销" },
+      { id: "DISTANCE", title: "离我最近" },
+    ],
+  },
+  changeCategory(e: WechatMiniprogram.TouchEvent) {
+    this.setData({ category: String(e.currentTarget.dataset.id) });
+  },
+  onInput(e: WechatMiniprogram.Input) {
+    this.setData({ query: e.detail.value });
+  },
+  search(e: WechatMiniprogram.BaseEvent) {
+    const keyword = encodeURIComponent(this.data.query.trim());
+    const sort = e.currentTarget.dataset.sort || "RECOMMENDED";
+    wx.navigateTo({
+      url:
+        "/package-shop/pages/list/index?categoryId=" +
+        this.data.category +
+        "&keyword=" +
+        keyword +
+        "&sort=" +
+        sort +
+        "&fresh=1",
+    });
+  },
   onLoad() {
     void this.load();
   },

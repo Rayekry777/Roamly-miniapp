@@ -1,4 +1,5 @@
 .home-page {
+  background: linear-gradient(180deg, #fff 0, #fff 600rpx, #f7f6f6 1020rpx);
   min-height: 100vh;
   padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
 }
@@ -7,15 +8,17 @@
   display: flex;
   align-items: center;
   gap: 16rpx;
-  padding: 18rpx 32rpx 4rpx;
+  padding: 8rpx 26rpx 0;
   color: var(--roamly-text);
   font-size: 24rpx;
 }
 
 .home-location__refresh {
-  margin-left: auto;
-  color: var(--roamly-primary);
-  font-size: 21rpx;
+  margin-left: 4rpx;
+  color: var(--roamly-action);
+  font-size: 24rpx;
+  min-height: 76rpx;
+  line-height: 76rpx;
 }
 
 .home-location__muted {
@@ -24,7 +27,7 @@
 
 .home-location-error {
   display: flex;
-  min-height: 52vh;
+  min-height: 180rpx;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -49,7 +52,8 @@
 .home-tabs {
   display: flex;
   justify-content: center;
-  gap: 54rpx;
+  align-items: center;
+  gap: 26rpx;
   padding: 18rpx 32rpx 12rpx;
 }
 
@@ -78,7 +82,7 @@
 }
 
 .home-sections {
-  padding-top: 20rpx;
+  padding-top: 0;
 }
 
 .home-sections__heading {
@@ -125,3 +129,21 @@
   border-radius: 34rpx;
   background: #fff;
 }
+
+.city-label { flex: 1; font-weight: 650; font-size: 28rpx; }
+.community { margin-right: auto; font-size: 36rpx; color: var(--roamly-text); font-weight: 750; }
+.picks { padding: 12rpx 24rpx 14rpx; border-bottom: 1rpx solid var(--roamly-border); }
+.picks__bar, .pick__foot { display: flex; align-items: center; justify-content: space-between; }
+.picks__bar { font-size: 36rpx; font-weight: 750; margin-bottom: 18rpx; }
+.picks__tag { font-size: 23rpx; font-weight: 550; color: #b83742; }
+.dual { display: flex; gap: 18rpx; align-items: flex-start; }
+.feed-column, .pick { width: calc(50% - 9rpx); min-width: 0; }
+.feed-column { display: flex; flex-direction: column; gap: 18rpx; }
+.pick__cover { background: #f4efec; position: relative; border-radius: 26rpx; overflow: hidden; }
+.pick__photo { display: block; width: 100%; height: 244rpx; }
+.pick__score { position: absolute; top: 16rpx; left: 16rpx; background: rgba(24, 18, 18, .7); color: #fff4d6; padding: 6rpx 14rpx; border-radius: 22rpx; font-size: 22rpx; font-weight: 650; }
+.pick__title, .pick__why { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pick__title { font-size: 29rpx; font-weight: 700; margin: 15rpx 2rpx 6rpx; }
+.pick__why { color: #66626a; font-size: 24rpx; }
+.pick__foot { min-height: 72rpx; font-size: 24rpx; font-weight: 600; color: #b9353c; }
+.pick--placeholder { min-height: 348rpx; background: #faf8f7; padding: 28rpx; box-sizing: border-box; border-radius: 24rpx; }

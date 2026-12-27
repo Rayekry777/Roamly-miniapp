@@ -27,6 +27,9 @@ import {
   userProfileUrl,
 } from "../../utils/routes";
 import { createRequestScope } from "../../utils/scope";
+import { loadPicks, type presentPicks } from "../../services/home-picks";
+import { session } from "../../utils/session";
+import { shopDetailUrl } from "../../utils/routes";
 
 const PAGE_SIZE = 10;
 
@@ -34,7 +37,12 @@ Page({
   data: {
     mode: "RECOMMENDED" as HomeFeedMode,
     sections: [] as SectionSummary[],
-    feedItems: [] as PostCard[],
+    feedCount: 0,
+    columns: [] as Array<{ key: string; items: PostCard[] }>,
+    picks: [] as ReturnType<typeof presentPicks>,
+    picking: false,
+    personal: false,
+    pickHeading: "同城精选",
     feedLoading: false,
     feedRefreshing: false,
     feedHasMore: true,
@@ -94,6 +102,7 @@ Page({
     });
 
     if (!this.initialized) return;
+    void this.refreshPicks();
     if (this.data.mode === "RECOMMENDED") {
       if (cityChanged || feedStore.shouldLoad("RECOMMENDED")) {
         void this.loadFeed("RECOMMENDED");
@@ -110,6 +119,7 @@ Page({
     this.restoreScrollPosition();
   },
   onUnload() {
+    this.pickVersion++;
     this.scope?.close();
   },
   onPageScroll(event: WechatMiniprogram.Page.IPageScrollOption) {
@@ -125,29 +135,16 @@ Page({
     void this.refreshCurrentFeed();
   },
   async initializeHome() {
-    const sectionPromise = this.scope?.run(loadHomeSections());
-    const cityPromise = this.scope?.run(ensureDiscoveryContext());
-    const [sectionResult, cityResult] = await Promise.allSettled([
-      sectionPromise,
-      cityPromise,
+    this.setData({ sectionLoading: false });
+    this.retrySections();
+    const [cityResult] = await Promise.allSettled([
+      this.scope?.run(ensureDiscoveryContext()),
     ]);
-
-    if (sectionResult.status === "fulfilled" && sectionResult.value) {
-      this.setData({
-        sections: sectionResult.value,
-        sectionLoading: false,
-        sectionError: "",
-      });
-    } else {
-      this.setData({
-        sectionLoading: false,
-        sectionError: "分区暂时加载失败",
-      });
-    }
 
     this.initialized = true;
     if (cityResult.status === "fulfilled" && cityResult.value) {
       this.cityCode = cityResult.value.code;
+      void this.refreshPicks();
       this.locationKey = this.locationKeyFor(cityResult.value);
       this.setData({
         locationLabel: formatLocationArea(
@@ -235,6 +232,7 @@ Page({
     }
   },
   async refreshCurrentFeed() {
+    void this.refreshPicks();
     try {
       await this.loadFeed(this.data.mode, true);
     } finally {
@@ -270,6 +268,7 @@ Page({
       const context = await this.scope?.run(ensureRealLocation(true));
       if (!context) throw new Error("定位解析失败");
       this.cityCode = context.code;
+      void this.refreshPicks();
       this.locationKey = this.locationKeyFor(context);
       feedStore.resetFeed("RECOMMENDED");
       this.setData({
@@ -301,7 +300,10 @@ Page({
                 location.selectionMode === "REAL_LOCATION" &&
                 location.selectedCity?.code === city.code,
             }))
-            .sort((a, b) => Number(b.isCurrentLocation) - Number(a.isCurrentLocation)),
+            .sort(
+              (a, b) =>
+                Number(b.isCurrentLocation) - Number(a.isCurrentLocation),
+            ),
           cityPickerVisible: true,
         });
       }
@@ -334,6 +336,7 @@ Page({
     cityStore.select(city);
     syncCityPreference(city.code);
     this.cityCode = city.code;
+    void this.refreshPicks();
     this.locationKey = `MANUAL_CITY:${city.code}:`;
     feedStore.resetFeed("RECOMMENDED");
     this.setData({
@@ -431,10 +434,66 @@ Page({
   loginForFollowing() {
     navigateToLogin("/pages/home/index");
   },
+  pickVersion: 0,
+  pickCity: "",
+  pickOwner: "",
+  async refreshPicks() {
+    const version = ++this.pickVersion;
+    const city = this.cityCode;
+    if (!city) return;
+    const token = session.getToken();
+    const changed = this.pickCity !== city || this.pickOwner !== token;
+    this.pickCity = city;
+    this.pickOwner = token;
+    this.setData({
+      picking: true,
+      ...(changed
+        ? { picks: [], personal: false, pickHeading: "同城精选" }
+        : {}),
+    });
+    try {
+      const result = await loadPicks(city);
+      if (
+        version !== this.pickVersion ||
+        this.cityCode !== city ||
+        token !== session.getToken()
+      )
+        return;
+      this.setData({
+        picks: result.items,
+        personal: result.personalized,
+        pickHeading: result.personalized ? "为你精选" : "同城精选",
+      });
+    } catch {
+      if (version === this.pickVersion)
+        this.setData({ picks: [], personal: false, pickHeading: "同城精选" });
+    } finally {
+      if (version === this.pickVersion) this.setData({ picking: false });
+    }
+  },
+  openPick(event: WechatMiniprogram.TouchEvent) {
+    const id = event.currentTarget.dataset.id;
+    if (id) wx.navigateTo({ url: shopDetailUrl(String(id)) });
+  },
   syncCurrentFeed() {
     const state = feedStore.getState(this.data.mode);
+    const columns = [
+      { key: "left", items: [] as PostCard[] },
+      { key: "right", items: [] as PostCard[] },
+    ] as const;
+    const heights: [number, number] = [0, 0];
+    state.items.forEach((post) => {
+      const side = heights[0] <= heights[1] ? 0 : 1;
+      columns[side].items.push(post);
+      const first = post.media[0];
+      const ratio =
+        first?.height && first?.width ? first.height / first.width : 1;
+      heights[side] +=
+        184 + (first ? 340 * Math.max(0.78, Math.min(1.34, ratio)) : 142);
+    });
     this.setData({
-      feedItems: state.items,
+      feedCount: state.items.length,
+      columns: [...columns],
       feedLoading: state.loading,
       feedRefreshing: state.refreshing,
       feedHasMore: state.hasMore,

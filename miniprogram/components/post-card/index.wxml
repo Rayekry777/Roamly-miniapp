@@ -1,4 +1,22 @@
-<view class="post-card">
+<view wx:if="{{compact}}" class="story" bind:tap="onOpenPost" aria-role="button" aria-label="{{post.title || post.contentPreview}}">
+  <view wx:if="{{post.media.length}}" class="story__cover" style="height:{{imageHeight}}rpx">
+    <app-image src="{{post.media[0].url}}" custom-class="story__photo" />
+    <view wx:if="{{post.media.length > 1}}" class="story__count"><t-icon name="image" size="22rpx" /> {{post.media.length}}</view>
+  </view>
+  <view wx:else class="story__quote">{{post.contentPreview || post.title}}</view>
+  <view class="story__body">
+    <view class="story__topic" catch:tap="onOpenSection">{{post.shopVisit ? '探店 · ' : '# '}}{{post.section.name}}</view>
+    <view wx:if="{{post.media.length || post.title}}" class="story__title">{{post.title || post.contentPreview}}</view>
+    <view class="story__by">
+      <view class="story__author" catch:tap="onOpenAuthor">
+        <app-image src="{{post.author.icon}}" kind="avatar" custom-class="story__avatar" />
+        <text>{{post.author.nickName || 'Roamly 用户'}}</text>
+      </view>
+      <view class="story__like {{post.likedByMe ? 'story__like--on' : ''}}" catch:tap="onLike" aria-role="button" aria-label="{{post.likedByMe ? '取消点赞' : '点赞'}}"><t-icon name="{{post.likedByMe ? 'heart-filled' : 'heart'}}" size="30rpx" /> {{post.likedCount || ''}}</view>
+    </view>
+  </view>
+</view>
+<view wx:else class="post-card">
   <view class="post-card__header">
     <view
       class="post-card__author pressable"
@@ -34,7 +52,7 @@
     <view class="post-card__summary">{{post.contentPreview}}</view>
   </view>
 
-  <post-media-grid media="{{post.media}}" />
+  <post-media-grid wx:if="{{post.media && post.media.length}}" media="{{post.media}}" />
 
   <view class="post-card__actions">
     <view

@@ -3,6 +3,7 @@
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",
   "usingComponents": {
+    "app-image": "/components/app-image/index",
     "voice-entry": "/components/voice-entry/index",
     "app-navbar": "/components/app-navbar/index",
     "app-empty": "/components/app-empty/index",

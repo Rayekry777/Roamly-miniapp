@@ -3,7 +3,7 @@
 <view class="home-page page-enter">
   <view class="home-location">
     <t-icon name="location" size="30rpx" />
-    <text wx:if="{{locationLabel}}">{{locationLabel}} · {{locationSource}}</text>
+    <view wx:if="{{locationLabel}}" class="city-label" bind:tap="openCityPicker">{{locationLabel}} <t-icon name="chevron-down" size="24rpx" /></view>
     <text wx:elif="{{locationStatus === 'LOCATING'}}" class="home-location__muted">正在定位…</text>
     <text wx:else class="home-location__muted">定位失败，点击重试</text>
     <text class="home-location__refresh" bind:tap="restoreLocation">{{locationStatus === 'LOCATING' ? '定位中' : '恢复定位'}}</text>
@@ -11,14 +11,32 @@
   </view>
   <voice-entry hint="找好店、比套餐、查订单" />
   <!-- 错误状态只保留一个：内容请求失败时优先展示网络错误，避免与定位错误重复占位。 -->
-  <view wx:if="{{!feedError && (locationStatus === 'FAILED' || locationStatus === 'DENIED')}}" class="home-location-error">
+  <view wx:if="{{!cityReady && !feedError && (locationStatus === 'FAILED' || locationStatus === 'DENIED')}}" class="home-location-error">
     <t-icon name="location" size="56rpx" />
     <text>{{locationStatus === 'DENIED' ? '未获得定位权限，当前按城市浏览' : '定位不可用，当前按城市浏览'}}</text>
     <view class="home-location-error__action" bind:tap="restoreLocation">重新定位</view>
   </view>
 
   <block wx:if="{{cityReady}}">
+  <view wx:if="{{picks.length || picking}}" class="picks">
+    <view class="picks__bar"><text>{{pickHeading}}</text><view class="picks__tag"><text wx:if="{{personal}}">✦ AI 精选</text><text wx:else>人气好店</text></view></view>
+    <view wx:if="{{picks.length}}" class="dual">
+      <view class="pick" wx:for="{{picks}}" wx:key="shopId">
+        <view class="pressable" data-id="{{item.shopId}}" bind:tap="openPick" aria-role="button" aria-label="查看{{item.name}}">
+          <view class="pick__cover">
+            <app-image src="{{item.cover}}" custom-class="pick__photo" lazy="{{false}}"/>
+            <view wx:if="{{item.rating}}" class="pick__score">★ {{item.rating}}</view>
+          </view>
+          <view class="pick__title">{{item.name}}</view>
+          <view class="pick__why">{{item.reason}}</view>
+        </view>
+        <view class="pick__foot"><text>{{item.price || item.category}}</text><voice-entry compact="{{true}}" type="SHOP" target="{{item.shopId}}" context-title="{{item.name}}" label="问这家" /></view>
+      </view>
+    </view>
+    <view wx:else class="dual"><view class="pick pick--placeholder" wx:for="{{[0,1]}}" wx:key="*this"><t-skeleton theme="paragraph" row-col="{{[1,1,1]}}" loading /></view></view>
+  </view>
   <view class="home-tabs" aria-role="tablist">
+    <view class="community">同城漫游</view>
     <view
       class="home-tab {{mode === 'RECOMMENDED' ? 'home-tab--active' : ''}}"
       data-mode="RECOMMENDED"
@@ -40,10 +58,7 @@
   </view>
 
   <view class="home-sections">
-    <view class="home-sections__heading">
-      <text>漫游分区</text>
-      <text class="home-sections__hint">找到同频的人</text>
-    </view>
+
     <view wx:if="{{sectionLoading}}" class="home-sections__loading">
       <t-skeleton theme="avatar" row-col="{{[1]}}" loading />
     </view>
@@ -58,7 +73,7 @@
   </view>
 
   <view class="feed-list">
-    <view wx:if="{{feedLoading && !feedItems.length}}" class="feed-skeleton">
+    <view wx:if="{{feedLoading && !feedCount}}" class="feed-skeleton">
       <view wx:for="{{[1, 2, 3]}}" wx:key="*this" class="feed-skeleton__card">
         <t-skeleton theme="avatar" row-col="{{[1, 1, 1, 1]}}" loading />
       </view>
@@ -72,20 +87,23 @@
     />
 
     <app-empty
-      wx:elif="{{feedError && !feedItems.length}}"
+      wx:elif="{{feedError && !feedCount}}"
       description="{{feedError}}"
       action-text="重新加载"
       bind:action="retryFeed"
     />
 
     <app-empty
-      wx:elif="{{!feedItems.length}}"
+      wx:elif="{{!feedCount}}"
       description="{{mode === 'FOLLOWING' ? '关注的人还没有发布动态' : '这里还没有漫游动态'}}"
     />
 
     <block wx:else>
+      <view class="dual">
+        <view wx:for="{{columns}}" wx:key="key" wx:for-item="column" class="feed-column">
       <post-card
-        wx:for="{{feedItems}}"
+        compact="{{true}}"
+        wx:for="{{column.items}}"
         wx:key="id"
         post="{{item}}"
         current-user-id="{{currentUserId}}"
@@ -99,6 +117,8 @@
         bind:follow="toggleFollow"
         bind:openhighlight="openHighlight"
       />
+        </view>
+      </view>
       <view class="list-footer">
         {{feedLoading ? "正在加载更多" : feedHasMore ? "继续上滑加载" : "已经漫游到底了"}}
       </view>

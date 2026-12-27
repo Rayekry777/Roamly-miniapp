@@ -3,6 +3,7 @@ import { formatRelativeTime } from "../../utils/time";
 
 Component({
   properties: {
+    compact: { type: Boolean, value: false },
     post: { type: Object, value: {} },
     currentUserId: { type: String, value: "" },
     liking: { type: Boolean, value: false },
@@ -10,10 +11,15 @@ Component({
   },
   data: {
     displayTime: "",
+    imageHeight: 340,
   },
   observers: {
     post(post: PostCard) {
+      const first = post?.media?.[0];
+      const ratio =
+        first?.height && first?.width ? first.height / first.width : 1;
       this.setData({
+        imageHeight: Math.round(340 * Math.max(0.78, Math.min(1.34, ratio))),
         displayTime: formatRelativeTime(post?.createdTime || ""),
       });
     },

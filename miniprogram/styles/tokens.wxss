@@ -6,14 +6,20 @@ page {
   --roamly-success: #36b37e;
   --roamly-warning: #d8a24a;
   --roamly-text: #242331;
-  --roamly-muted: #8f8d99;
-  --roamly-bg: #f4f5fb;
+  --roamly-muted: #68656e;
+  --roamly-bg: #f7f6f6;
   --roamly-surface: #ffffff;
-  --roamly-border: #ececf3;
+  --roamly-border: #eee9e7;
   --roamly-control-radius: 32rpx;
   --roamly-card-radius: 24rpx;
-  --roamly-shadow: 0 8rpx 24rpx rgba(36, 35, 49, 0.045);
-  --td-brand-color: #ff5f57;
+  --roamly-shadow: 0 5rpx 20rpx rgba(57, 38, 36, 0.042);
+  --roamly-action: #ba3542;
+  --roamly-headline: 36rpx;
+  --roamly-body: 30rpx;
+  --roamly-caption: 24rpx;
+  --roamly-gutter: 24rpx;
+  --roamly-tint: linear-gradient(130deg, #ffeae4, #fff8f3);
+  --td-brand-color: #c53b44;
   --td-brand-color-active: #e94f49;
   --td-radius-default: 32rpx;
 }

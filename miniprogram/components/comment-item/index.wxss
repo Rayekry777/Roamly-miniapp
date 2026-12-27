@@ -9,7 +9,7 @@
   overflow: hidden;
   flex: none;
   border-radius: 50%;
-  background: #ececf3;
+  background: #eee9e7;
 }
 
 .comment-item--reply .comment-item__avatar {

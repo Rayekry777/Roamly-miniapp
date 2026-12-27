@@ -1,7 +1,18 @@
 <app-navbar title="附近" back="{{false}}" />
 <view class="services-page">
   <view class="services-heading">发现身边好店</view>
-  <view class="services-caption">吃点好的，找点好玩的</view>
+  <view class="near-search">
+    <view class="near-modes">
+      <view wx:for="{{categories}}" wx:key="id" class="near-mode {{category===item.id?'near-mode--on':''}}" data-id="{{item.id}}" bind:tap="changeCategory">{{item.name}}</view>
+    </view>
+    <view class="near-box">
+      <input class="near-input" value="{{query}}" confirm-type="search" maxlength="40" placeholder="搜店名、商圈或品类" bindinput="onInput" bindconfirm="search"/>
+      <view class="near-submit" aria-role="button" bind:tap="search">搜索</view>
+    </view>
+    <view class="near-sorts">
+      <view wx:for="{{sorts}}" wx:key="id" data-sort="{{item.id}}" bind:tap="search">{{item.title}}</view>
+    </view>
+  </view>
   <voice-entry hint="按预算找附近的好店" />
   <view wx:if="{{loading}}" class="services-loading">正在加载…</view>
   <app-empty wx:elif="{{error}}" description="{{error}}" action-text="重试" bind:action="load" />

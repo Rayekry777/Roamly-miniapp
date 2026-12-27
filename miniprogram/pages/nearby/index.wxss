@@ -1,12 +1,20 @@
-.services-page { min-height: 75vh; padding: 48rpx 36rpx; background: #fff; }
+.services-page { min-height: 90vh; padding: 36rpx 24rpx calc(160rpx + env(safe-area-inset-bottom)); background: linear-gradient(180deg,#fff 0,#f7f6f6 90%); }
 .services-heading { font-size: 40rpx; font-weight: 700; color: #25232b; }
 .services-caption { margin-top: 16rpx; color: #8a8790; font-size: 26rpx; }
-.services-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28rpx; margin-top: 56rpx; }
-.service-entry { padding: 38rpx 12rpx; text-align: center; border-radius: 30rpx; background: #faf9f7; }
+.services-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18rpx; margin-top: 28rpx; }
+.service-entry { padding: 38rpx 12rpx; text-align: center; border-radius: 30rpx; background: #fff; box-shadow: var(--roamly-shadow); }
 .service-icon { width: 132rpx; height: 132rpx; margin: 0 auto 24rpx; border-radius: 40rpx; }
 .service-icon--food { background: #fff0df; }
 .service-icon--play { background: #f0edff; }
 .service-image { width: 132rpx; height: 132rpx; }
 .service-name { font-size: 32rpx; font-weight: 600; }
-.service-hint { margin-top: 16rpx; font-size: 22rpx; color: #89858c; }
+.service-hint { margin-top: 16rpx; font-size: 22rpx; color: #656269; }
 .services-loading { padding: 60rpx; text-align: center; color: #89858c; }
+.near-search { margin: 30rpx 0 26rpx; }
+.near-modes, .near-sorts, .near-box { display: flex; align-items: center; gap: 18rpx; }
+.near-mode { min-height: 80rpx; color: var(--roamly-muted); font-size: 28rpx; line-height: 80rpx; padding: 0 8rpx; }
+.near-mode--on { font-weight: 700; color: var(--roamly-action); }
+.near-box { background: #fff; border: 3rpx solid #f88a82; border-radius: 48rpx; padding: 6rpx 6rpx 6rpx 30rpx; }
+.near-input { flex: 1; min-width: 0; font-size: 28rpx; }
+.near-submit { background: var(--roamly-action); color: #fff; font-size: 28rpx; padding: 18rpx 36rpx; border-radius: 44rpx; font-weight: 650; }
+.near-sorts view { background: #f4f2f2; padding: 16rpx 20rpx; font-size: 24rpx; color: #474349; border-radius: 18rpx; margin-top: 20rpx; }
