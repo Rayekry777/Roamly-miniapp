@@ -6,6 +6,7 @@ import {
 } from "../../../services/auth";
 import type { SmsCodeScene } from "../../../types";
 import { navigateAfterLogin } from "../../../utils/navigation";
+import { ApiError } from "../../../utils/request";
 
 type LoginMode = "SMS" | "REGISTRATION" | "PASSWORD";
 
@@ -67,6 +68,9 @@ Page({
       await requestAuthCode(this.data.phone, scene);
       wx.showToast({ title: "验证码已发送", icon: "success" });
       this.startCountdown();
+    } catch (error) {
+      if (!(error instanceof ApiError))
+        wx.showToast({ title: "获取验证码失败，请稍后重试", icon: "none" });
     } finally {
       this.setData({ codeLoading: false });
     }
@@ -98,6 +102,10 @@ Page({
         () => navigateAfterLogin(this.redirect),
         700,
       );
+    } catch (error) {
+      // 请求层已提示接口错误，页面只补充本地会话异常的提示。
+      if (!(error instanceof ApiError))
+        wx.showToast({ title: "登录失败，请稍后重试", icon: "none" });
     } finally {
       if (!this.redirecting) this.setData({ loading: false });
     }

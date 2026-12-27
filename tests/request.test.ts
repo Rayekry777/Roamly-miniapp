@@ -19,6 +19,50 @@ describe("request", () => {
     });
   });
 
+  it("换号后旧 401 不清除新用户", async () => {
+    const clear = vi.spyOn(authStore, "clear");
+    const token = vi
+      .fn()
+      .mockReturnValueOnce("first")
+      .mockReturnValue("second");
+    vi.stubGlobal("wx", {
+      getStorageSync: token,
+      request: vi.fn((options) => options.success({ statusCode: 401 })),
+      showToast: vi.fn(),
+    });
+    await expect(
+      request("/v1/users/me", { dedupe: false }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(clear).not.toHaveBeenCalled();
+    clear.mockRestore();
+  });
+
+  it("换号时同路径请求独立，旧响应不能让新账号失去去重保护", async () => {
+    let owner = "old";
+    const replies: Array<() => void> = [];
+    vi.stubGlobal("wx", {
+      getStorageSync: () => owner,
+      request: vi.fn((options) => {
+        const id = owner;
+        replies.push(() =>
+          options.success({
+            statusCode: 200,
+            data: { code: "OK", data: { id } },
+          }),
+        );
+      }),
+    });
+    const old = request("/v1/users/me");
+    owner = "new";
+    const next = request("/v1/users/me");
+    expect(next).not.toBe(old);
+    replies[0]?.();
+    await expect(old).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(request("/v1/users/me")).toBe(next);
+    replies[1]?.();
+    expect((await next).data).toEqual({ id: "new" });
+  });
+
   it("解析统一 Result 并携带 authorization", async () => {
     const result = await request<{ id: string }>("/v1/users/me");
     expect(result.data?.id).toBe("1");
@@ -69,8 +113,38 @@ describe("request", () => {
       statusCode: 401,
     });
     expect(authStore.token).toBe("");
-    expect(removeStorageSync).toHaveBeenCalledWith("roamly_satoken_v1_cloud_dev");
+    expect(removeStorageSync).toHaveBeenCalledWith(
+      "roamly_satoken_v1_cloud_dev",
+    );
     expect(navigateTo).toHaveBeenCalledTimes(1);
+    expect(wx.showToast).not.toHaveBeenCalled();
+  });
+
+  it("公开登录的 401 保留认证错误，不清理已有会话或跳转", async () => {
+    const failure = {
+      code: "AUTHENTICATION_FAILED",
+      message: "手机号或密码错误",
+    };
+    vi.stubGlobal("wx", {
+      ...wx,
+      removeStorageSync: vi.fn(),
+      request: vi.fn((options) =>
+        options.success({ statusCode: 401, data: failure }),
+      ),
+    });
+    await expect(
+      request("/v1/auth/password-sessions", {
+        method: "POST",
+        auth: "public",
+      }),
+    ).rejects.toMatchObject({ ...failure, statusCode: 401 });
+    expect(wx.showToast).toHaveBeenCalledTimes(1);
+    expect(wx.showToast).toHaveBeenCalledWith({
+      title: failure.message,
+      icon: "none",
+    });
+    expect(wx.removeStorageSync).not.toHaveBeenCalled();
+    expect(wx.navigateTo).not.toHaveBeenCalled();
   });
 
   it("可选登录请求遇到过期 token 时自动降级为游客请求", async () => {
@@ -108,7 +182,9 @@ describe("request", () => {
     expect(attempts).toBe(2);
     expect(vi.mocked(wx.request).mock.calls[1]?.[0].header).toEqual({});
     expect(vi.mocked(wx.navigateTo)).not.toHaveBeenCalled();
-    expect(removeStorageSync).toHaveBeenCalledWith("roamly_satoken_v1_cloud_dev");
+    expect(removeStorageSync).toHaveBeenCalledWith(
+      "roamly_satoken_v1_cloud_dev",
+    );
   });
 
   it("保留服务端字段错误供表单定位", async () => {

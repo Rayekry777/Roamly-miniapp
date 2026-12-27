@@ -1,4 +1,5 @@
 node_modules
+.runtime/
 miniprogram_npm
 miniprogram/miniprogram_npm
 package-lock.json

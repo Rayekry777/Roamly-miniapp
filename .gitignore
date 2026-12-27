@@ -2,5 +2,6 @@ node_modules/
 miniprogram_npm/
 project.private.config.json
 coverage/
+.runtime/
 .idea/
 .DS_Store
