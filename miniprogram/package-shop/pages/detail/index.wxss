@@ -1,18 +1,35 @@
+.favorite-shop {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10rpx;
+  width:100%;
+  margin-top:16rpx;
+  border-radius:24rpx;
+  background: #fff;
+  color:#4d4658;
+  font-size:27rpx;
+  line-height:84rpx;
+}
+.favorite-shop::after { border:0 }
+.favorite-shop.is-saved { background:#ffede7; color:#a43e32 }
+
 .detail-skeleton {
   min-height: 520rpx;
   padding: 28rpx;
 }
 
 .gallery {
-  height: 430rpx;
+  height: 452rpx;
   overflow: hidden;
-  border-radius: 44rpx;
+  border-radius: 28rpx;
   background: #e9e9f0;
 }
 
 .detail {
-  margin-top: 26rpx;
-  padding: 34rpx;
+  position: relative;
+  margin: -32rpx 12rpx 0;
+  padding: 30rpx 26rpx;
 }
 
 .detail__head {

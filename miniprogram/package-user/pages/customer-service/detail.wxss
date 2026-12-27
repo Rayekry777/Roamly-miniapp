@@ -1,7 +1,7 @@
 .conversation-page {
   min-height: 100vh;
-  padding: 22rpx 22rpx 240rpx;
-  background: #f4f5fb;
+  padding: 24rpx 24rpx calc(240rpx + env(safe-area-inset-bottom));
+  background: var(--roamly-bg);
 }
 
 .ticket-summary {
@@ -85,7 +85,7 @@
 .history {
   padding: 10rpx;
   color: var(--roamly-primary);
-  font-size: 22rpx;
+  font-size: 24rpx;
   text-align: center;
 }
 

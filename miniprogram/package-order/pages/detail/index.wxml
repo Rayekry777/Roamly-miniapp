@@ -1,5 +1,5 @@
 <app-navbar title="" back />
-<voice-entry type="ORDER" target="{{order.id}}" hint="查询这笔订单" bind:refresh="loadOrder" />
+<voice-entry wx:if="{{order.id}}" type="ORDER" target="{{order.id}}" hint="查询这笔订单" bind:refresh="loadOrder" />
 <view class="page detail-page page-enter">
   <view wx:if="{{loading}}" class="module-state"><t-loading size="42rpx" /> 正在加载订单</view>
   <app-empty wx:elif="{{error || !order}}" description="{{error || '订单不存在'}}" action-text="重新加载" bind:action="retry" />

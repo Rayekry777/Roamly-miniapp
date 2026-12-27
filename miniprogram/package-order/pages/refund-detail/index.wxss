@@ -1,4 +1,4 @@
-.refund-detail-page { padding-top: 26rpx; }
+.refund-detail-page { padding-top: 20rpx; }
 .refund-hero, .refund-info, .refund-faq { margin-bottom: 22rpx; padding: 34rpx 30rpx; text-align: center; }
 .refund-status-icon { width: 88rpx; height: 88rpx; margin: 0 auto 18rpx; border-radius: 50%; background: var(--roamly-primary); color: #fff; font-size: 48rpx; line-height: 88rpx; }
 .refund-status-icon--REQUESTED, .refund-status-icon--PROCESSING { background: var(--roamly-warning); }

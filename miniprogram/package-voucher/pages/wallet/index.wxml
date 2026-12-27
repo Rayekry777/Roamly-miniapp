@@ -1,7 +1,7 @@
 <page-meta page-style="{{pageStyle}}" />
 <view class="wallet-root">
 <app-navbar title="我的券包" back />
-<voice-entry type="VOUCHER" target="{{sourceVoucherId}}" hint="查可用券和到期日" />
+<voice-entry type="VOUCHER" target="{{sourceVoucherId}}" disabled="{{qrVisible}}" hint="查可用券和到期日" />
 <view class="wallet-page page-enter">
   <view wx:if="{{!voucherId}}" class="filters"><view wx:for="{{filters}}" wx:key="value" class="filter {{status === item.value ? 'filter--active' : ''}}" data-status="{{item.value}}" bind:tap="selectStatus">{{item.label}}</view></view>
   <view wx:if="{{loading && !vouchers.length}}" class="module-state"><t-loading size="42rpx" /> 正在加载券包</view>

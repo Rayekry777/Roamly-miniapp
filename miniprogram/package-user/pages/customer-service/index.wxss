@@ -1,12 +1,12 @@
 .ticket-page {
-  padding: 24rpx;
+  padding: 28rpx 24rpx calc(64rpx + env(safe-area-inset-bottom));
 }
 
 .ticket-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 22rpx;
+  margin-bottom: 32rpx;
 }
 
 .ticket-head view {
@@ -20,7 +20,7 @@
 
 .ticket-head text {
   color: var(--roamly-muted);
-  font-size: 22rpx;
+  font-size: 24rpx;
 }
 
 .ticket-head button {
@@ -58,14 +58,14 @@
 .ticket-card__head text,
 .ticket-card__unread {
   color: var(--roamly-primary);
-  font-size: 22rpx;
+  font-size: 24rpx;
 }
 
 .ticket-card__no,
 .ticket-card__copy {
   margin-top: 10rpx;
   color: var(--roamly-muted);
-  font-size: 22rpx;
+  font-size: 24rpx;
 }
 
 .ticket-card__copy {

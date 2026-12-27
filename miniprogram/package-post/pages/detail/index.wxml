@@ -42,7 +42,7 @@
 
       <view wx:if="{{post.title}}" class="post-detail__title">{{post.title}}</view>
       <view class="post-detail__content">{{post.content}}</view>
-      <post-media-grid media="{{post.media}}" />
+      <post-media-grid wx:if="{{post.media && post.media.length}}" media="{{post.media}}" />
       <view wx:if="{{photoSource}}" class="demo-source" data-source="{{photoSource}}" bind:tap="showPhotoSource">演示配图 · 查看来源</view>
 
       <shop-link-card

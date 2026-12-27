@@ -39,7 +39,22 @@ Page({
     hasMore: true,
     error: "",
   },
+  freshSearch: false,
   onLoad(options) {
+    this.freshSearch =
+      options.fresh === "1" || !!options.keyword || !!options.typeId;
+    if (
+      this.freshSearch &&
+      this.data.sortOptions.some((option) => option.value === options.sort)
+    ) {
+      const nearby =
+        options.sort === "DISTANCE" &&
+        cityStore.getState().selectionMode !== "REAL_LOCATION";
+      if (nearby) wx.showToast({ title: "请先在首页开启定位", icon: "none" });
+      this.setData({
+        sort: nearby ? "RECOMMENDED" : (options.sort as ShopSort),
+      });
+    }
     this.scope = createRequestScope();
     const categoryId = String(options.categoryId || "");
     if (!options.productId && categoryId !== "1" && categoryId !== "2") {
@@ -195,7 +210,9 @@ Page({
       loading: false,
     });
     this.initialized = true;
-    const cached = discoveryState.read(this.data.categoryId, this.locationKey);
+    const cached =
+      !this.freshSearch &&
+      discoveryState.read(this.data.categoryId, this.locationKey);
     if (cached) {
       this.scrollTop = cached.scrollTop;
       this.setData({

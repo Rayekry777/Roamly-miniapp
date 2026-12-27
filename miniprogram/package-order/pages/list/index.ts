@@ -5,6 +5,7 @@ import type {
   VoucherProductTypeFilter,
 } from "../../../types";
 import { requireLogin } from "../../../utils/navigation";
+import { takeOrderChange } from "../../../store/assistant-lifecycle";
 import { orderDetailUrl } from "../../../utils/routes";
 import { createRequestScope } from "../../../utils/scope";
 
@@ -44,6 +45,7 @@ Page({
       void this.loadOrders(true);
   },
   onShow() {
+    if (takeOrderChange() && !this.data.loading) void this.loadOrders(true);
     // Returning from the detail page makes the list actionable again.
     this.openingOrder = false;
   },

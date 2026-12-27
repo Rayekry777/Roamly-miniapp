@@ -4,14 +4,16 @@
     theme="primary"
     variant="text"
     loading="{{draft.submitting}}"
-    disabled="{{draft.submitting}}"
+    disabled="{{!draftReady || draft.submitting}}"
     bind:tap="submit"
   >
     发布
   </t-button>
 </app-navbar>
 
-<view class="publish-page page-enter">
+<view wx:if="{{!draftReady}}" class="draft-status" bind:tap="prepareDraft">{{draftError || '正在读取草稿…'}}</view>
+<view wx:else class="publish-page page-enter">
+  <view class="draft-summary"><text>记录一次漫游</text><text>{{draft.media.length}} / 9 张图片</text></view>
   <view id="field-title" class="form-card roamly-panel">
     <t-input
       value="{{draft.title}}"

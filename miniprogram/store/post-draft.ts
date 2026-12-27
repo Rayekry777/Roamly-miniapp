@@ -21,17 +21,18 @@ function emptyDraft(): PostDraft {
 }
 
 export class PostDraftStore {
+  constructor(private readonly key = POST_DRAFT_KEY) {}
   private draft = emptyDraft();
 
   restore(): PostDraft {
-    const stored = wx.getStorageSync(POST_DRAFT_KEY) as string | PostDraft;
+    const stored = wx.getStorageSync(this.key) as string | PostDraft;
     if (!stored) return this.getState();
 
     try {
       const parsed = typeof stored === "string" ? JSON.parse(stored) : stored;
       this.draft = normalizeDraft(parsed as Partial<PostDraft>);
     } catch {
-      wx.removeStorageSync(POST_DRAFT_KEY);
+      wx.removeStorageSync(this.key);
       this.draft = emptyDraft();
     }
     return this.getState();
@@ -142,7 +143,7 @@ export class PostDraftStore {
 
   clear(): void {
     this.draft = emptyDraft();
-    wx.removeStorageSync(POST_DRAFT_KEY);
+    wx.removeStorageSync(this.key);
   }
 
   private update(patch: Partial<PostDraft>): void {
@@ -165,7 +166,7 @@ export class PostDraftStore {
       shop: this.draft.shop,
       updatedAt: this.draft.updatedAt,
     };
-    wx.setStorageSync(POST_DRAFT_KEY, JSON.stringify(persisted));
+    wx.setStorageSync(this.key, JSON.stringify(persisted));
   }
 }
 
@@ -202,5 +203,3 @@ function normalizeDraft(value: Partial<PostDraft>): PostDraft {
         : 0,
   };
 }
-
-export const postDraftStore = new PostDraftStore();

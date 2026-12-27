@@ -1,6 +1,6 @@
 .publish-page {
   min-height: 100vh;
-  padding: 26rpx 28rpx calc(80rpx + env(safe-area-inset-bottom));
+  padding: 22rpx 24rpx calc(80rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
@@ -219,3 +219,6 @@
 .shop-option--active {
   background: #fff8f7;
 }
+.draft-status { padding: 84rpx 30rpx; text-align: center; font-size: 26rpx; color: var(--roamly-muted); }
+.draft-summary { display: flex; justify-content: space-between; align-items: center; margin: 10rpx 4rpx 24rpx; font-size: 34rpx; font-weight: 700; }
+.draft-summary text + text { font-size: 24rpx; color: var(--roamly-muted); font-weight: 450; }

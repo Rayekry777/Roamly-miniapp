@@ -1,5 +1,5 @@
 <app-navbar title="{{shop.name || '商户详情'}}" />
-<voice-entry type="SHOP" target="{{shop.id}}" hint="问评价、看套餐" />
+<voice-entry wx:if="{{shop.id}}" type="SHOP" target="{{shop.id}}" context-title="{{shop.name}}" hint="问评价、看套餐" />
 
 <view class="page page-enter">
   <view wx:if="{{loading}}" class="detail-skeleton roamly-panel">
@@ -52,6 +52,10 @@
         <text>{{shop.openHours || "暂未提供"}}</text>
       </view>
     </view>
+
+    <button wx:if="{{canFavorite}}" class="favorite-shop {{favorite?'is-saved':''}}" disabled="{{savingFavorite}}" bind:tap="toggleFavorite">
+      <t-icon name="{{favorite?'star-filled':'star'}}" size="30rpx" /> {{savingFavorite?'正在保存…':favorite?'已收藏 · 取消收藏':'收藏这家店'}}
+    </button>
 
     <view id="voucher-section" class="section">
       <view class="section-title">

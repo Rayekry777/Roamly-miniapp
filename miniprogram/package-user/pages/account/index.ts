@@ -7,10 +7,7 @@ import {
 import { signOut } from "../../../services/auth";
 import { authStore } from "../../../store/auth";
 import type { CurrentUserProfile, UserGender } from "../../../types";
-import {
-  cropAvatarImage,
-  isImageEditCanceled,
-} from "../../../utils/image";
+import { cropAvatarImage, isImageEditCanceled } from "../../../utils/image";
 
 const GENDER_OPTIONS: Array<{ label: string; value: UserGender }> = [
   { label: "保密", value: "UNDISCLOSED" },

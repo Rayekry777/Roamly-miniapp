@@ -1,4 +1,5 @@
 import { cancelOrder, loadMyOrder } from "../../../services/order";
+import { takeOrderChange } from "../../../store/assistant-lifecycle";
 import { listMyRefunds } from "../../../api/refund";
 import { openVoucherPayment } from "../../../services/payment-flow";
 import type {
@@ -42,6 +43,10 @@ Page({
       return;
     }
     void this.loadOrder();
+  },
+  onShow() {
+    if (this.orderId && takeOrderChange(this.orderId) && !this.data.loading)
+      void this.loadOrder();
   },
   onUnload() {
     this.scope?.close();

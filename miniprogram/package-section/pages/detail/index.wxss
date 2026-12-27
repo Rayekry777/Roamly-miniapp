@@ -139,7 +139,7 @@
 .city-trigger {
   gap: 6rpx;
   color: #5d596b;
-  font-size: 22rpx;
+  font-size: 24rpx;
 }
 
 .feed-list {
@@ -167,7 +167,7 @@
   border-radius: 22rpx;
   background: #fff0ee;
   color: #c94e47;
-  font-size: 22rpx;
+  font-size: 24rpx;
   text-align: center;
 }
 
@@ -229,4 +229,4 @@
   font-weight: 700;
 }
 .city-picker__item--disabled { color: var(--roamly-muted); }
-.city-picker__current { display: flex; align-items: center; gap: 6rpx; margin-left: auto; margin-right: 16rpx; color: var(--roamly-muted); font-size: 22rpx; }
+.city-picker__current { display: flex; align-items: center; gap: 6rpx; margin-left: auto; margin-right: 16rpx; color: var(--roamly-muted); font-size: 24rpx; }

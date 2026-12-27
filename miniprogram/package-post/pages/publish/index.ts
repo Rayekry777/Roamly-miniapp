@@ -11,7 +11,7 @@ import {
 import { loadHomeSections } from "../../../services/feed";
 import { listPublishShopOptions } from "../../../services/shop";
 import { feedStore } from "../../../store/feed";
-import { postDraftStore } from "../../../store/post-draft";
+import { PostDraftStore } from "../../../store/post-draft";
 import type { SectionSummary, ShopSummary } from "../../../types";
 import {
   editImageForUpload,
@@ -21,11 +21,17 @@ import {
 } from "../../../utils/image";
 import { imageUrl } from "../../../utils/media";
 import { choosePostImages, validatePostImage } from "../../../utils/post-media";
+import { authStore } from "../../../store/auth";
+import { refreshCurrentUser } from "../../../services/auth";
+import { session } from "../../../utils/session";
+import { backendStorageKey } from "../../../config/env";
 import { createRequestScope } from "../../../utils/scope";
 
 Page({
   data: {
-    draft: postDraftStore.getState(),
+    draft: new PostDraftStore().getState(),
+    draftReady: false,
+    draftError: "",
     sections: [] as SectionSummary[],
     shops: [] as ShopSummary[],
     keyword: "",
@@ -36,11 +42,32 @@ Page({
     selectedSectionId: "",
     selectedShopId: "",
   },
+  drafts: new PostDraftStore(),
   onLoad() {
     this.scope = createRequestScope();
-    postDraftStore.restore();
-    this.syncDraft();
-    void this.loadOptions();
+    this.drafts = new PostDraftStore();
+    void this.prepareDraft();
+  },
+  async prepareDraft() {
+    const token = session.getToken();
+    this.setData({ draftError: "" });
+    try {
+      const user = authStore.user || (await refreshCurrentUser());
+      if (this.unloaded) return;
+      if (!user?.id || !token || session.getToken() !== token)
+        throw new Error();
+      // 无归属的旧键只保留在本机，绝不将上一账号的内容直接展示给当前用户。
+      this.drafts = new PostDraftStore(
+        backendStorageKey("roamly_post_draft_v2_" + user.id),
+      );
+      this.drafts.restore();
+      this.syncDraft();
+      this.setData({ draftReady: true });
+      void this.loadOptions();
+    } catch {
+      if (!this.unloaded)
+        this.setData({ draftError: "无法读取个人草稿，点击重试" });
+    }
   },
   onUnload() {
     this.unloaded = true;
@@ -49,23 +76,23 @@ Page({
     if (this.redirectTimer) clearTimeout(this.redirectTimer);
   },
   onTitle(event: WechatMiniprogram.CustomEvent) {
-    postDraftStore.updateText("title", this.eventText(event));
+    this.drafts.updateText("title", this.eventText(event));
     this.syncDraft();
   },
   onContent(event: WechatMiniprogram.CustomEvent) {
-    postDraftStore.updateText("content", this.eventText(event));
+    this.drafts.updateText("content", this.eventText(event));
     this.syncDraft();
   },
   onShopVisitChange(event: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
     const shopVisit = Boolean(event.detail.value);
-    postDraftStore.setShopVisit(shopVisit);
+    this.drafts.setShopVisit(shopVisit);
     this.syncDraft();
     if (shopVisit && !this.data.shops.length) void this.loadShops();
   },
   selectSection(event: WechatMiniprogram.TouchEvent) {
     const id = String(event.currentTarget.dataset.id || "");
     const section = this.data.sections.find((item) => item.id === id) || null;
-    postDraftStore.selectSection(section);
+    this.drafts.selectSection(section);
     this.syncDraft();
   },
   onKeyword(event: WechatMiniprogram.CustomEvent) {
@@ -77,11 +104,11 @@ Page({
   selectShop(event: WechatMiniprogram.TouchEvent) {
     const id = String(event.currentTarget.dataset.id || "");
     const shop = this.data.shops.find((item) => item.id === id) || null;
-    postDraftStore.selectShop(shop);
+    this.drafts.selectShop(shop);
     this.syncDraft();
   },
   clearShop() {
-    postDraftStore.selectShop(null);
+    this.drafts.selectShop(null);
     this.syncDraft();
   },
   async addImages() {
@@ -97,7 +124,7 @@ Page({
           icon: "none",
         });
       }
-      const added = postDraftStore.addMedia(
+      const added = this.drafts.addMedia(
         selection.files.map((file) => file.tempFilePath),
       );
       this.syncDraft();
@@ -116,7 +143,7 @@ Page({
   ) {
     if (this.data.draft.submitting) return;
     const localPath = event.detail.path;
-    const previous = postDraftStore
+    const previous = this.drafts
       .getState()
       .media.find((item) => item.localPath === localPath);
     if (!previous) return;
@@ -149,14 +176,14 @@ Page({
         return;
       }
       const asset = await uploadTemporaryImage(editedPath, "POST");
-      const stillExists = postDraftStore
+      const stillExists = this.drafts
         .getState()
         .media.some((item) => item.localPath === localPath);
       if (!stillExists) {
         await deleteTemporaryImage(asset.id).catch(() => undefined);
         return;
       }
-      postDraftStore.replaceMedia(localPath, {
+      this.drafts.replaceMedia(localPath, {
         localPath: editedPath,
         asset,
         status: "DONE",
@@ -172,7 +199,7 @@ Page({
     }
   },
   async removeImage(event: WechatMiniprogram.CustomEvent<{ path: string }>) {
-    const removed = postDraftStore.removeMedia(event.detail.path);
+    const removed = this.drafts.removeMedia(event.detail.path);
     this.syncDraft();
     if (removed?.asset) {
       await deleteTemporaryImage(removed.asset.id).catch(() => undefined);
@@ -184,31 +211,31 @@ Page({
       direction: -1 | 1;
     }>,
   ) {
-    postDraftStore.moveMedia(event.detail.path, event.detail.direction);
+    this.drafts.moveMedia(event.detail.path, event.detail.direction);
     this.syncDraft();
   },
   async uploadOne(localPath: string) {
-    postDraftStore.updateMedia(localPath, {
+    this.drafts.updateMedia(localPath, {
       status: "UPLOADING",
       error: undefined,
     });
     this.syncDraft();
     try {
       const asset = await uploadTemporaryImage(localPath, "POST");
-      const stillExists = postDraftStore
+      const stillExists = this.drafts
         .getState()
         .media.some((item) => item.localPath === localPath);
       if (!stillExists) {
         await deleteTemporaryImage(asset.id).catch(() => undefined);
         return;
       }
-      postDraftStore.updateMedia(localPath, {
+      this.drafts.updateMedia(localPath, {
         asset,
         status: "DONE",
         error: undefined,
       });
     } catch (error) {
-      postDraftStore.updateMedia(localPath, {
+      this.drafts.updateMedia(localPath, {
         status: "FAILED",
         error: this.errorMessage(error),
       });
@@ -217,7 +244,7 @@ Page({
     }
   },
   async submit() {
-    const draft = postDraftStore.getState();
+    const draft = this.drafts.getState();
     if (draft.submitting) return;
     const error = validatePostDraft(draft);
     if (error) {
@@ -226,13 +253,13 @@ Page({
       return;
     }
 
-    postDraftStore.setSubmitting(true);
+    this.drafts.setSubmitting(true);
     this.syncDraft();
     try {
       await publishPost(draft);
       this.published = true;
       wx.disableAlertBeforeUnload?.();
-      postDraftStore.clear();
+      this.drafts.clear();
       feedStore.resetFeed("RECOMMENDED");
       feedStore.setMode("RECOMMENDED");
       this.syncDraft();
@@ -254,7 +281,7 @@ Page({
         });
       }
     } finally {
-      postDraftStore.setSubmitting(false);
+      this.drafts.setSubmitting(false);
       this.syncDraft();
     }
   },
@@ -263,7 +290,7 @@ Page({
       wx.showToast({ title: "正在发布，请稍候", icon: "none" });
       return;
     }
-    if (!postDraftStore.hasContent()) {
+    if (!this.drafts.hasContent()) {
       wx.navigateBack();
       return;
     }
@@ -280,11 +307,11 @@ Page({
     wx.navigateBack();
   },
   async discardAndLeave() {
-    const assets = postDraftStore
+    const assets = this.drafts
       .getState()
       .media.map((item) => item.asset?.id)
       .filter((id): id is string => Boolean(id));
-    postDraftStore.clear();
+    this.drafts.clear();
     this.syncDraft();
     await Promise.all(
       assets.map((id) => deleteTemporaryImage(id).catch(() => undefined)),
@@ -306,11 +333,11 @@ Page({
         optionLoading: false,
         optionError: "",
       });
-      const selected = postDraftStore.getState().section;
+      const selected = this.drafts.getState().section;
       if (selected) {
         const canonical =
           availableSections.find((item) => item.id === selected.id) || null;
-        postDraftStore.selectSection(canonical);
+        this.drafts.selectSection(canonical);
         this.syncDraft();
       }
       if (this.data.draft.shopVisit) await this.loadShops();
@@ -350,13 +377,13 @@ Page({
   },
   syncDraft() {
     if (this.unloaded) return;
-    const draft = postDraftStore.getState();
+    const draft = this.drafts.getState();
     this.setData({
       draft,
       selectedSectionId: draft.section?.id || "",
       selectedShopId: draft.shop?.id || "",
     });
-    if (postDraftStore.hasContent() && !this.published) {
+    if (this.drafts.hasContent() && !this.published) {
       wx.enableAlertBeforeUnload?.({
         message: "发布内容已保存为草稿，请确认是否离开。",
       });

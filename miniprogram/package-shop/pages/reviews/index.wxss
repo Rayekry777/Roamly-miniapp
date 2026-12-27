@@ -1,6 +1,6 @@
 .reviews-heading { display: flex; justify-content: flex-end; }
-.sort-row { display: flex; gap: 34rpx; margin: 30rpx 0 24rpx; }
-.sort-item { color: var(--roamly-muted); font-size: 24rpx; }
+.sort-row { display: flex; gap: 24rpx; flex-wrap: wrap; margin: 18rpx 0 24rpx; }
+.sort-item { color: var(--roamly-muted); font-size: 26rpx; padding: 16rpx 22rpx; background: white; border-radius: 26rpx; }
 .sort-item--active { color: var(--roamly-text); font-weight: 700; }
 .reviews-list, .reviews-skeletons { display: flex; flex-direction: column; gap: 20rpx; }
 .review-skeleton { min-height: 240rpx; padding: 24rpx; }
@@ -11,7 +11,7 @@
 .review-card__name { font-size: 28rpx; font-weight: 700; }
 .review-card__meta { margin-top: 6rpx; color: var(--roamly-muted); font-size: 20rpx; }
 .review-card__score-area { display: flex; flex: none; align-items: center; gap: 8rpx; }
-.review-card__score { color: var(--roamly-primary); font-size: 34rpx; font-weight: 800; }
+.review-card__score { color: var(--roamly-action); font-size: 34rpx; font-weight: 800; }
 .review-card__badges { display: flex; align-items: center; gap: 10rpx; min-height: 48rpx; margin-top: 14rpx; }
 .review-card__content { margin-top: 14rpx; color: var(--roamly-text); font-size: 27rpx; line-height: 1.65; white-space: pre-wrap; }
 .review-media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10rpx; margin-top: 18rpx; }

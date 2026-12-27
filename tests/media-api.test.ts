@@ -34,9 +34,7 @@ describe("media asset API", () => {
     const result = await uploadMediaImage("temp/example.webp", "POST");
 
     expect(result.data?.id).toBe("9223372036854775807");
-    expect(result.data?.url).toBe(
-      "/media/user/post/7/2026/09/example.webp",
-    );
+    expect(result.data?.url).toBe("/media/user/post/7/2026/09/example.webp");
     expect(vi.mocked(wx.uploadFile).mock.calls[0]?.[0]).toMatchObject({
       url: "http://192.168.126.129:18080/api/v1/media/images",
       filePath: "temp/example.webp",

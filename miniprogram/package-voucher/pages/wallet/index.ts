@@ -54,7 +54,10 @@ Page({
     this.scope = createRequestScope();
     this.voucherId = String(options.id || "");
     this.setData({ sourceVoucherId: this.voucherId });
-    if (!requireLogin("/package-voucher/pages/wallet/index")) return;
+    const target =
+      "/package-voucher/pages/wallet/index" +
+      (this.voucherId ? "?id=" + encodeURIComponent(this.voucherId) : "");
+    if (!requireLogin(target)) return;
     if (this.voucherId) {
       void this.loadDetail();
     } else {

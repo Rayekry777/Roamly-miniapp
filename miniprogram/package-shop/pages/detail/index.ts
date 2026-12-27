@@ -10,11 +10,20 @@ import {
   voucherProductUrl,
 } from "../../../utils/routes";
 import { createRequestScope } from "../../../utils/scope";
+import {
+  eventId,
+  favoriteShop,
+  observeDetail,
+} from "../../../services/assistant-profile";
+import { session } from "../../../utils/session";
 
 type ModuleStatus = "IDLE" | "LOADING" | "READY" | "ERROR";
 
 Page({
   data: {
+    canFavorite: false,
+    favorite: false,
+    savingFavorite: false,
     credit: "",
     creditLabel: "",
     shop: null as Shop | null,
@@ -45,12 +54,26 @@ Page({
     void this.loadShop();
   },
   onShow() {
+    if (this.viewer !== session.getToken()) {
+      this.viewer = session.getToken();
+      this.viewId = "";
+      this.setData({
+        canFavorite: false,
+        favorite: false,
+        savingFavorite: false,
+      });
+    }
+    this.visible = true;
     if (this.loaded && this.shopId) {
       void this.loadShop();
       if (this.data.voucherStatus !== "IDLE") void this.loadVouchers();
     }
   },
+  onHide() {
+    this.visible = false;
+  },
   onUnload() {
+    this.visible = false;
     this.scope?.close();
     this.observers.forEach((observer) => observer.disconnect());
     this.observers = [];
@@ -74,6 +97,10 @@ Page({
         loading: false,
       });
       this.loaded = true;
+      if (!this.viewId && this.visible && this.viewer) {
+        this.viewId = eventId();
+        void this.loadFavorite(this.viewId);
+      }
       this.observers.forEach((observer) => observer.disconnect());
       this.observers = [];
       wx.nextTick(() => this.observeLazyModules());
@@ -83,6 +110,39 @@ Page({
         loading: false,
         error: error instanceof Error ? error.message : "商户暂时加载失败",
       });
+    }
+  },
+  async loadFavorite(id: string) {
+    const active = () =>
+      this.visible && this.viewId === id && this.viewer === session.getToken();
+    const favorite = await observeDetail("SHOP", this.shopId, id, active);
+    if (!active() || favorite === undefined) {
+      if (this.viewId === id) this.viewId = "";
+      return;
+    }
+    this.setData({ canFavorite: true, favorite });
+  },
+  async toggleFavorite() {
+    if (
+      !this.data.canFavorite ||
+      this.data.savingFavorite ||
+      this.viewer !== session.getToken()
+    )
+      return;
+    this.setData({ savingFavorite: true });
+    const viewer = this.viewer;
+    try {
+      const result = await favoriteShop(this.shopId, !this.data.favorite);
+      if (this.viewer !== viewer || session.getToken() !== viewer) return;
+      this.setData({ favorite: result.shopIds.includes(this.shopId) });
+    } catch (e) {
+      if (this.visible && this.viewer === viewer)
+        wx.showToast({
+          title: e instanceof Error ? e.message : "请稍后重试",
+          icon: "none",
+        });
+    } finally {
+      if (this.viewer === viewer) this.setData({ savingFavorite: false });
     }
   },
   observeLazyModules() {
@@ -187,6 +247,9 @@ Page({
     void this.loadPosts();
   },
   shopId: "",
+  viewer: "",
+  visible: false,
+  viewId: "",
   scope: undefined as ReturnType<typeof createRequestScope> | undefined,
   observers: [] as WechatMiniprogram.IntersectionObserver[],
   loaded: false,

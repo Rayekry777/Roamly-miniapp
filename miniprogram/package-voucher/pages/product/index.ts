@@ -1,3 +1,4 @@
+import { eventId, observeDetail } from "../../../services/assistant-profile";
 import { photoCredit } from "../../../utils/curated-photos";
 import {
   listVoucherProducts,
@@ -55,7 +56,14 @@ Page({
     }
     void this.loadProduct();
   },
+  onShow() {
+    this.visible = true;
+  },
+  onHide() {
+    this.visible = false;
+  },
   onUnload() {
+    this.visible = false;
     this.scope?.close();
   },
   async loadProduct() {
@@ -71,6 +79,15 @@ Page({
         loading: false,
       });
       void this.loadRelated(detail.shop, detail.product.id);
+      if (!this.viewId && this.visible) {
+        this.viewId = eventId();
+        void observeDetail(
+          "PRODUCT",
+          detail.product.id,
+          this.viewId,
+          () => this.visible,
+        );
+      }
     } catch (error) {
       this.setData({
         product: null,
@@ -245,5 +262,7 @@ Page({
     });
   },
   productId: "",
+  visible: false,
+  viewId: "",
   scope: undefined as ReturnType<typeof createRequestScope> | undefined,
 });

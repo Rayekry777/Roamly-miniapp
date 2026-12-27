@@ -7,9 +7,9 @@
 .detail-skeleton,
 .post-detail,
 .comments {
-  padding: 28rpx;
+  padding: 32rpx 26rpx;
   border: 1rpx solid var(--roamly-border);
-  border-radius: 34rpx;
+  border-radius: var(--roamly-card-radius);
   background: #fff;
   box-shadow: 0 12rpx 36rpx rgba(45, 42, 80, 0.07);
 }
@@ -88,7 +88,7 @@
 .post-detail__content {
   margin-top: 18rpx;
   color: #403e4b;
-  font-size: 28rpx;
+  font-size: 30rpx;
   line-height: 1.75;
   white-space: pre-wrap;
   word-break: break-all;
