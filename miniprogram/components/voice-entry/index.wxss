@@ -1,0 +1,8 @@
+.entry {display:flex;align-items:center;gap:14rpx;background:linear-gradient(105deg,#fff0ea,#fff7f3 55%,#f3efff);border:1rpx solid #ffded6;border-radius:26rpx;padding:18rpx 22rpx;margin:18rpx 24rpx;color:#482823}
+.sound {display:flex;gap:4rpx;align-items:center;justify-content:center;background:#f45548;width:56rpx;height:56rpx;border-radius:50%}
+.sound view {width:4rpx;background:white;border-radius:4rpx;height:12rpx}
+.sound view:nth-child(2),.sound view:nth-child(4){height:22rpx}
+.sound view:nth-child(3){height:32rpx}
+.label{font-size:27rpx;font-weight:650}
+.hint{flex:1;font-size:22rpx;color:#825952;text-align:right}
+.entry:active{opacity:.75}

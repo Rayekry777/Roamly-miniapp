@@ -1,0 +1,6 @@
+<view wx:if="{{enabled}}" class="entry" bind:tap="open" aria-role="button" aria-label="{{label}}，{{hint}}">
+  <view class="sound"><view/><view/><view/><view/><view/></view>
+  <view class="label">{{label}}</view>
+  <view class="hint">{{hint}}</view>
+  <t-icon name="chevron-right" size="32rpx" color="#a6453d" />
+</view>

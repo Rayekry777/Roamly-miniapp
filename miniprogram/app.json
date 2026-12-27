@@ -7,6 +7,10 @@
   ],
   "subpackages": [
     {
+      "root": "package-ai",
+      "pages": ["pages/chat/index"]
+    },
+    {
       "root": "package-shop",
       "pages": ["pages/list/index", "pages/detail/index", "pages/reviews/index"]
     },

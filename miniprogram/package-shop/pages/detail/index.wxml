@@ -1,4 +1,5 @@
 <app-navbar title="{{shop.name || '商户详情'}}" />
+<voice-entry type="SHOP" target="{{shop.id}}" hint="问评价、看套餐" />
 
 <view class="page page-enter">
   <view wx:if="{{loading}}" class="detail-skeleton roamly-panel">

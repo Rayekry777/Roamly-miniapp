@@ -2,6 +2,7 @@
   "navigationStyle": "custom",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "voice-entry": "/components/voice-entry/index",
     "app-empty": "/components/app-empty/index",
     "app-image": "/components/app-image/index",
     "app-navbar": "/components/app-navbar/index"

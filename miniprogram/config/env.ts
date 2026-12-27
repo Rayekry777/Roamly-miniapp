@@ -41,3 +41,15 @@ export function getEnvironment(): EnvironmentConfig {
   }
   return environments[version];
 }
+
+/** 联调入口。体验和正式版在服务端与 WSS 域名验收后再开启。 */
+export function voiceEntryEnabled(): boolean {
+  try {
+    return wx.getAccountInfoSync().miniProgram.envVersion === "develop";
+  } catch {
+    return false;
+  }
+}
+export function voiceSocketUrl(): string {
+  return getEnvironment().apiBaseUrl.replace(/^http/, "ws") + "/v1/voice/ws";
+}

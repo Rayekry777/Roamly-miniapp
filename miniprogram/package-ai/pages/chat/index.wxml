@@ -1,0 +1,55 @@
+<view class="chat">
+  <app-navbar title="Roamly 助手" back />
+  <view class="context">
+    <t-icon name="location" size="28rpx" /> {{city}}
+    <view wx:if="{{audioReady}}" class="speech" bind:tap="mute">{{muted ? '开启播报' : '关闭播报'}}</view>
+    <view wx:elif="{{audioAvailable && ready && !busy && !checking}}" class="speech" bind:tap="connect">重连语音</view>
+  </view>
+  <scroll-view class="history" scroll-y scroll-into-view="{{anchor}}">
+    <view class="intro" wx:if="{{!messages.length}}">
+      <view class="badge"><view/><view/><view/><view/><view/></view>
+      <view class="title">今天想去哪儿？</view>
+      <view class="subtitle">告诉我人数、预算或想吃的口味。下单和取消都需要你点卡片确认。</view>
+      <view class="choice" wx:for="{{quick}}" wx:key="*this" bind:tap="quickAsk" data-text="{{item}}">
+        {{item}}<t-icon name="chevron-right" size="32rpx" />
+      </view>
+    </view>
+    <view wx:for="{{messages}}" wx:key="id" wx:for-item="msg" id="msg-{{msg.id}}" class="message {{msg.mine?'mine':''}}">
+      <text class="bubble" selectable>{{msg.text}}</text>
+      <view wx:for="{{msg.cards}}" wx:key="id" class="card {{item.actionId?'preview':''}}" bind:tap="navigate" data-url="{{item.url}}">
+        <view class="row">
+          <text class="tag">{{item.tag}} {{index+1}}</text>
+          <text class="amount">{{item.amount}}</text>
+        </view>
+        <view class="name">{{item.title}}</view>
+        <view wx:if="{{item.detail}}" class="description">{{item.detail}}</view>
+        <view wx:if="{{item.actionId && item.actionId===currentAction}}" class="description">两分钟内有效，点击后提交</view>
+        <button wx:if="{{item.actionId}}" class="confirm" disabled="{{item.actionId!==currentAction || busy || recording || waiting || !ready}}" catch:tap="confirm" data-action="{{item.actionId}}">
+          {{item.actionId===currentAction ? item.button : '卡片已关闭'}}
+        </button>
+      </view>
+      <button wx:if="{{msg.orderUrl}}" class="confirm" data-url="{{msg.orderUrl}}" bind:tap="navigate">{{msg.orderLabel}}</button>
+    </view>
+    <view class="progress" wx:if="{{busy}}">{{checking?'正在核对操作结果…':ready?'正在查询…':'正在连接…'}}</view>
+    <view class="spacer"/>
+  </scroll-view>
+  <view class="dock">
+    <view class="warning" wx:if="{{notice}}">{{notice}}
+      <text wx:if="{{!checking && !ready}}" bind:tap="connect"> 重新连接</text>
+    </view>
+    <button class="confirm" wx:if="{{checking}}" disabled="{{busy}}" bind:tap="check">核对提交结果</button>
+    <scroll-view wx:if="{{messages.length && !checking}}" scroll-x class="quick">
+      <view class="chip" wx:for="{{quick}}" wx:key="*this" data-text="{{item}}" bind:tap="quickAsk">{{item}}</view>
+    </scroll-view>
+    <view class="editor">
+      <input value="{{draft}}" maxlength="300" placeholder="问店铺、套餐或订单" bind:input="edit" bind:confirm="send" confirm-type="send" disabled="{{!ready||busy||recording||waiting||!!checking}}" />
+      <button class="submit" disabled="{{!draft || !ready || busy || recording || waiting || !!checking}}" bind:tap="send">发送</button>
+    </view>
+    <view class="transcript" wx:if="{{transcript}}">{{transcript}}</view>
+    <view wx:if="{{audioReady}}" class="hold {{recording?'active':''}} {{cancel?'cancel':''}}" aria-role="button" bind:touchstart="hold" catch:touchmove="move" bind:touchend="release" bind:touchcancel="abort">
+      <t-icon name="microphone" size="36rpx" />
+      {{cancel?'松开取消':recording?'松开发送 · 上滑取消':waiting?'正在识别…':'按住说话'}}
+    </view>
+    <view class="fine">AI 辅助推荐 · 价格和状态以实际订单为准</view>
+  </view>
+</view>

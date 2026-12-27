@@ -27,6 +27,7 @@ const createQrRows = (value: string): QrRow[] =>
 
 Page({
   data: {
+    sourceVoucherId: "",
     vouchers: [] as UserVoucher[],
     status: "ALL" as UserVoucherStatusFilter,
     filters: [
@@ -52,6 +53,7 @@ Page({
   onLoad(options) {
     this.scope = createRequestScope();
     this.voucherId = String(options.id || "");
+    this.setData({ sourceVoucherId: this.voucherId });
     if (!requireLogin("/package-voucher/pages/wallet/index")) return;
     if (this.voucherId) {
       void this.loadDetail();

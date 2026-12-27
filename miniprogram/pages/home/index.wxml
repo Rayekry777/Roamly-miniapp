@@ -9,6 +9,7 @@
     <text class="home-location__refresh" bind:tap="restoreLocation">{{locationStatus === 'LOCATING' ? '定位中' : '恢复定位'}}</text>
     <text class="home-location__refresh" bind:tap="openCityPicker">切换城市</text>
   </view>
+  <voice-entry hint="找好店、比套餐、查订单" />
   <!-- 错误状态只保留一个：内容请求失败时优先展示网络错误，避免与定位错误重复占位。 -->
   <view wx:if="{{!feedError && (locationStatus === 'FAILED' || locationStatus === 'DENIED')}}" class="home-location-error">
     <t-icon name="location" size="56rpx" />
