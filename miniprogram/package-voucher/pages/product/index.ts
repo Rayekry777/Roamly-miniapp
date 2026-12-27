@@ -1,3 +1,4 @@
+import { photoCredit } from "../../../utils/curated-photos";
 import {
   listVoucherProducts,
   loadVoucherProduct,
@@ -20,6 +21,8 @@ import { openVoucherPayment } from "../../../services/payment-flow";
 
 Page({
   data: {
+    credit: "",
+    creditLabel: "",
     product: null as VoucherProduct | null,
     shop: null as ShopSummary | null,
     related: [] as VoucherProductListItem[],
@@ -35,6 +38,13 @@ Page({
     confirmQuantity: 1,
     confirmExpandedSection: "" as "promotion" | "payment" | "",
     confirmSubmitting: false,
+  },
+  showPhotoCredit() {
+    wx.showModal({
+      title: "图片来源与授权",
+      content: this.data.credit,
+      showCancel: false,
+    });
   },
   onLoad(options) {
     this.productId = String(options.id || options.productId || "");
@@ -56,6 +66,8 @@ Page({
       this.setData({
         product: detail.product,
         shop: detail.shop,
+        credit: photoCredit(detail.shop.cover),
+        creditLabel: photoCredit(detail.shop.cover).split(" · ")[0],
         loading: false,
       });
       void this.loadRelated(detail.shop, detail.product.id);

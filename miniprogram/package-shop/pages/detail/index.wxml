@@ -19,6 +19,11 @@
         <app-image src="{{item || ''}}" />
       </swiper-item>
     </swiper>
+    <view wx:if="{{credit}}" class="sample-credit">
+      <text>开发演示 · {{creditLabel}}</text>
+      <text class="credit-link" bind:tap="showPhotoCredit">图片来源</text>
+      <text class="sample-credit__hint">套餐、价格和评价为模拟数据，不可到店使用。</text>
+    </view>
 
     <view
       class="detail roamly-panel pressable"

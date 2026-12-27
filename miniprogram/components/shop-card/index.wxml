@@ -1,6 +1,6 @@
 <view class="shop-card" bind:tap="onSelect" aria-role="button" aria-label="查看{{shop.name}}店铺详情">
   <view class="shop-main">
-    <view class="shop-cover-wrap"><app-image src="{{shop.cover}}" custom-class="shop-cover" mode="aspectFill" /></view>
+    <view class="shop-cover-wrap"><app-image src="{{shop.cover}}" custom-class="shop-cover" mode="aspectFill" /><text wx:if="{{sample}}" class="sample-label">演示配图</text></view>
     <view class="shop-content">
       <view class="shop-title">{{shop.name}}</view>
       <view class="shop-rating"><text>{{shop.comments ? scoreText + '分' : '暂无评分'}}</text><text class="shop-sales">已售{{shop.soldCount === undefined ? shop.sold : shop.soldCount}}份</text></view>

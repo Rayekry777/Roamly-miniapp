@@ -1,3 +1,4 @@
+import { photoCredit } from "../../../utils/curated-photos";
 import { loadShopDetail, loadShopPostPage } from "../../../services/shop";
 import { listVoucherProducts } from "../../../services/voucher-product";
 import { cityStore } from "../../../store/city";
@@ -14,6 +15,8 @@ type ModuleStatus = "IDLE" | "LOADING" | "READY" | "ERROR";
 
 Page({
   data: {
+    credit: "",
+    creditLabel: "",
     shop: null as Shop | null,
     scoreText: "0.0",
     loading: true,
@@ -24,6 +27,13 @@ Page({
     posts: [] as PostCard[],
     postStatus: "IDLE" as ModuleStatus,
     postError: "",
+  },
+  showPhotoCredit() {
+    wx.showModal({
+      title: "图片来源与授权",
+      content: this.data.credit,
+      showCancel: false,
+    });
   },
   onLoad(options) {
     this.shopId = String(options.id || "");
@@ -58,6 +68,8 @@ Page({
       if (!shop) return;
       this.setData({
         shop,
+        credit: photoCredit(shop.cover),
+        creditLabel: photoCredit(shop.cover).split(" · ")[0],
         scoreText: shop.score.toFixed(1),
         loading: false,
       });

@@ -16,4 +16,6 @@
 .voucher-title { font-size: 24rpx; color: #49434f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .no-vouchers, .more-vouchers { font-size: 22rpx; color: #96919b; padding: 10rpx 0; }
 .more-vouchers { text-align: right; }
-.shop-cover-wrap { width: 142rpx; height: 142rpx; flex-shrink: 0; }
+.shop-cover-wrap { position: relative; width: 142rpx; height: 142rpx; flex-shrink: 0; }
+
+.sample-label { position: absolute; bottom: 0; left: 0; padding: 3rpx 8rpx; color: white; background: rgb(0 0 0 / 58%); border-radius: 0 10rpx; font-size: 18rpx; }

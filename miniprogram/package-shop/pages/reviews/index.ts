@@ -1,3 +1,5 @@
+import { photoCredit } from "../../../utils/curated-photos";
+import { formatRelativeTime } from "../../../utils/time";
 import {
   deleteTemporaryImage,
   uploadTemporaryImage,
@@ -19,10 +21,7 @@ import {
   isImageEditCanceled,
 } from "../../../utils/image";
 import { imageUrl, resolveRenderableImage } from "../../../utils/media";
-import {
-  choosePostImages,
-  validatePostImage,
-} from "../../../utils/post-media";
+import { choosePostImages, validatePostImage } from "../../../utils/post-media";
 import { createRequestScope } from "../../../utils/scope";
 
 const PAGE_SIZE = 10;
@@ -50,6 +49,11 @@ Page({
     media: [] as UploadedMedia[],
     submitting: false,
     formError: "",
+  },
+  showPhotoSource(event: WechatMiniprogram.TouchEvent) {
+    const content = event.currentTarget.dataset.source;
+    if (content)
+      wx.showModal({ title: "图片来源与授权", content, showCancel: false });
   },
   onLoad(options) {
     this.shopId = String(options.id || "");
@@ -91,7 +95,11 @@ Page({
         ? result.items
         : mergeReviews(this.data.reviews, result.items);
       this.setData({
-        reviews,
+        reviews: reviews.map((review) => ({
+          ...review,
+          displayTime: formatRelativeTime(review.createdTime),
+          photoSource: photoCredit(review.media?.[0]?.url),
+        })),
         page: page + 1,
         hasMore: reviews.length < result.total && result.items.length > 0,
         error: "",

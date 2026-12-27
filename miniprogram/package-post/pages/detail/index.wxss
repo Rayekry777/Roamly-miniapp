@@ -188,3 +188,9 @@ shop-link-card {
   bottom: 0;
   left: 0;
 }
+
+.demo-source {
+  padding: 12rpx 0;
+  color: var(--roamly-muted);
+  font-size: 22rpx;
+}

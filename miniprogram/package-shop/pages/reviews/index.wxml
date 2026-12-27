@@ -18,8 +18,8 @@
   <view wx:else class="reviews-list">
     <view wx:for="{{reviews}}" wx:key="id" class="review-card roamly-panel">
       <view class="review-card__head">
-        <app-image custom-class="review-card__avatar" src="{{item.author.icon}}" kind="avatar" mode="aspectFill" />
-        <view class="review-card__identity"><view class="review-card__name">{{item.author.nickName}}</view><view class="review-card__meta">{{item.createdTime}}</view></view>
+        <app-image class="review-card__avatar" custom-class="review-card__avatar" src="{{item.author.icon}}" kind="avatar" mode="aspectFill" />
+        <view class="review-card__identity"><view class="review-card__name">{{item.author.nickName}}</view><view class="review-card__meta">{{item.displayTime || item.createdTime}}</view></view>
         <view class="review-card__score-area">
           <t-button wx:if="{{item.editable}}" theme="primary" variant="text" size="small" data-id="{{item.id}}" bind:tap="editReview">编辑</t-button>
           <view class="review-card__score">{{item.score}}.0</view>
@@ -29,7 +29,8 @@
         <t-tag wx:if="{{item.verifiedConsumption}}" theme="success" variant="light">已消费</t-tag>
       </view>
       <view class="review-card__content">{{item.content}}</view>
-      <view wx:if="{{item.media.length}}" class="review-media-grid"><app-image wx:for="{{item.media}}" wx:key="id" custom-class="review-media-image" src="{{item.url}}" mode="aspectFill" /></view>
+      <view wx:if="{{item.media.length}}" class="review-media-grid"><app-image wx:for="{{item.media}}" wx:key="id" class="review-media-image" custom-class="review-media-image" src="{{item.url}}" mode="aspectFill" /></view>
+      <view wx:if="{{item.photoSource}}" class="demo-source" data-source="{{item.photoSource}}" bind:tap="showPhotoSource">演示配图 · 查看来源</view>
     </view>
     <view wx:if="{{loading}}" class="list-footer"><t-loading size="38rpx" /> 加载中</view>
     <view wx:elif="{{!hasMore}}" class="list-footer">没有更多点评了</view>

@@ -8,6 +8,7 @@ Component({
   data: {
     scoreText: "0.0",
     scoreStars: "☆☆☆☆☆",
+    sample: false,
   },
   observers: {
     shop(value: Shop) {
@@ -15,6 +16,7 @@ Component({
       const score = Number(value.score) || 0;
       const filled = Math.max(0, Math.min(5, Math.round(score)));
       this.setData({
+        sample: Boolean(value.cover?.includes("/media/user/curated/")),
         scoreText: score.toFixed(1),
         scoreStars: `${"★".repeat(filled)}${"☆".repeat(5 - filled)}`,
       });

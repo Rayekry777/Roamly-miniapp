@@ -26,3 +26,9 @@
 .score-star--active { color: var(--roamly-primary); }
 .form-error { margin-top: 14rpx; color: var(--roamly-primary); font-size: 23rpx; }
 .review-editor__actions { justify-content: flex-end; gap: 20rpx; margin-top: 22rpx; }
+
+.demo-source {
+  padding: 12rpx 0;
+  color: var(--roamly-muted);
+  font-size: 22rpx;
+}

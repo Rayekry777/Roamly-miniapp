@@ -248,3 +248,19 @@
   color: var(--roamly-text);
   text-align: right;
 }
+
+.sample-credit {
+  padding: 16rpx 12rpx 0;
+  color: #655c56;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+.credit-link {
+  margin-left: 16rpx;
+  color: #a44125;
+}
+
+.sample-credit__hint {
+  display: block;
+}

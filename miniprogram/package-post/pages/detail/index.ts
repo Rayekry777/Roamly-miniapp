@@ -1,3 +1,4 @@
+import { photoCredit } from "../../../utils/curated-photos";
 import {
   loadReplies,
   loadRootComments,
@@ -35,6 +36,7 @@ const MAX_FOCUS_PAGES = 3;
 Page({
   data: {
     post: null as PostDetail | null,
+    photoSource: "",
     displayTime: "",
     loading: true,
     error: "",
@@ -56,6 +58,11 @@ Page({
     likingCommentIds: {} as Record<string, boolean>,
     deletingCommentIds: {} as Record<string, boolean>,
     currentUserId: authStore.user?.id || "",
+  },
+  showPhotoSource(event: WechatMiniprogram.TouchEvent) {
+    const content = event.currentTarget.dataset.source;
+    if (content)
+      wx.showModal({ title: "图片来源与授权", content, showCancel: false });
   },
   onLoad(options: Record<string, string | undefined>) {
     this.postId = String(options.id || "");
@@ -132,6 +139,7 @@ Page({
       this.setData({
         post,
         displayTime: formatRelativeTime(post.createdTime),
+        photoSource: photoCredit(post.media?.[0]?.url),
         loading: false,
       });
       return true;
