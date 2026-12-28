@@ -1,3 +1,4 @@
+import { backendStorageKey } from "../config/env";
 import type {
   CursorPageResult,
   PostCard,
@@ -7,7 +8,8 @@ import type {
 } from "../types";
 import { mergePosts } from "./feed";
 
-const FOLLOW_INTENT_KEY = "roamly_section_follow_intent_v1";
+const FOLLOW_INTENT_KEY = () =>
+  backendStorageKey("roamly_section_follow_intent_v1");
 const FOLLOW_INTENT_MAX_AGE = 10 * 60 * 1000;
 
 export interface SectionListState {
@@ -293,12 +295,12 @@ export class SectionStore {
 
   rememberFollowIntent(sectionId: string): void {
     const intent: FollowIntent = { sectionId, createdAt: Date.now() };
-    wx.setStorageSync(FOLLOW_INTENT_KEY, intent);
+    wx.setStorageSync(FOLLOW_INTENT_KEY(), intent);
   }
 
   takeFollowIntent(): string | null {
-    const intent = wx.getStorageSync(FOLLOW_INTENT_KEY) as FollowIntent | "";
-    wx.removeStorageSync(FOLLOW_INTENT_KEY);
+    const intent = wx.getStorageSync(FOLLOW_INTENT_KEY()) as FollowIntent | "";
+    wx.removeStorageSync(FOLLOW_INTENT_KEY());
     if (!intent || Date.now() - intent.createdAt > FOLLOW_INTENT_MAX_AGE) {
       return null;
     }
@@ -306,13 +308,13 @@ export class SectionStore {
   }
 
   consumeFollowIntent(sectionId: string): boolean {
-    const intent = wx.getStorageSync(FOLLOW_INTENT_KEY) as FollowIntent | "";
+    const intent = wx.getStorageSync(FOLLOW_INTENT_KEY()) as FollowIntent | "";
     if (!intent || Date.now() - intent.createdAt > FOLLOW_INTENT_MAX_AGE) {
-      wx.removeStorageSync(FOLLOW_INTENT_KEY);
+      wx.removeStorageSync(FOLLOW_INTENT_KEY());
       return false;
     }
     if (intent.sectionId !== sectionId) return false;
-    wx.removeStorageSync(FOLLOW_INTENT_KEY);
+    wx.removeStorageSync(FOLLOW_INTENT_KEY());
     return true;
   }
 

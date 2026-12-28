@@ -1,6 +1,7 @@
+import { backendStorageKey } from "../config/env";
 import type { City, LocationContext, LocationMode } from "../types";
 
-const SELECTED_CITY_KEY = "roamly_selected_city_v1";
+const SELECTED_CITY_KEY = () => backendStorageKey("roamly_selected_city_v1");
 const DEFAULT_CITY: City = { code: "330100", name: "杭州" };
 
 export type LocationStatus =
@@ -33,7 +34,7 @@ export class CityStore {
   initialize(cities: City[]): City | null {
     if (this.state.selectedCity) return this.state.selectedCity;
 
-    const storedCode = String(wx.getStorageSync(SELECTED_CITY_KEY) || "");
+    const storedCode = String(wx.getStorageSync(SELECTED_CITY_KEY()) || "");
     const storedCity = cities.find((city) => city.code === storedCode);
     const selectedCity =
       storedCity ||
@@ -47,7 +48,7 @@ export class CityStore {
       selectionMode: storedCity ? "MANUAL_CITY" : "DEFAULT_CITY",
     };
     if (selectedCity && storedCity) {
-      wx.setStorageSync(SELECTED_CITY_KEY, selectedCity.code);
+      wx.setStorageSync(SELECTED_CITY_KEY(), selectedCity.code);
     }
     return selectedCity;
   }
@@ -58,7 +59,7 @@ export class CityStore {
       locationStatus: "IDLE",
       selectionMode: "MANUAL_CITY",
     };
-    wx.setStorageSync(SELECTED_CITY_KEY, city.code);
+    wx.setStorageSync(SELECTED_CITY_KEY(), city.code);
   }
 
   setDefaultCity(

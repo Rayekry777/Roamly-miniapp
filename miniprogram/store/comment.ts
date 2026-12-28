@@ -1,3 +1,4 @@
+import { backendStorageKey } from "../config/env";
 import type {
   CommentReplyTarget,
   CommentSort,
@@ -6,7 +7,8 @@ import type {
   PostComment,
 } from "../types";
 
-const COMPOSER_INTENT_KEY = "roamly_comment_composer_intent_v1";
+const COMPOSER_INTENT_KEY = () =>
+  backendStorageKey("roamly_comment_composer_intent_v1");
 const COMPOSER_INTENT_MAX_AGE = 10 * 60 * 1000;
 
 export interface ComposerIntent {
@@ -274,11 +276,11 @@ export class CommentStore {
       target,
       createdAt: Date.now(),
     };
-    wx.setStorageSync(COMPOSER_INTENT_KEY, intent);
+    wx.setStorageSync(COMPOSER_INTENT_KEY(), intent);
   }
 
   consumeComposerIntent(postId: string): ComposerIntent | null {
-    const intent = wx.getStorageSync(COMPOSER_INTENT_KEY) as
+    const intent = wx.getStorageSync(COMPOSER_INTENT_KEY()) as
       | ComposerIntent
       | "";
     if (!intent) return null;
@@ -287,11 +289,11 @@ export class CommentStore {
       Date.now() - intent.createdAt > COMPOSER_INTENT_MAX_AGE
     ) {
       if (Date.now() - intent.createdAt > COMPOSER_INTENT_MAX_AGE) {
-        wx.removeStorageSync(COMPOSER_INTENT_KEY);
+        wx.removeStorageSync(COMPOSER_INTENT_KEY());
       }
       return null;
     }
-    wx.removeStorageSync(COMPOSER_INTENT_KEY);
+    wx.removeStorageSync(COMPOSER_INTENT_KEY());
     return intent;
   }
 

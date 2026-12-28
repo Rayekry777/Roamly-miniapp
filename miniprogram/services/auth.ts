@@ -1,3 +1,4 @@
+import { setOwner } from "../config/env";
 import * as userApi from "../api/user";
 import { authStore } from "../store/auth";
 import type { SmsCodeScene, UserDTO } from "../types";
@@ -36,6 +37,7 @@ async function establishSession(
   try {
     const userResult = await userApi.getMe();
     if (!userResult.data) throw new Error("用户信息为空");
+    setOwner(userResult.data.id);
     authStore.user = userResult.data;
     return userResult.data;
   } catch (error) {
@@ -62,6 +64,7 @@ export async function signOut(): Promise<void> {
 export async function refreshCurrentUser(): Promise<UserDTO | null> {
   if (!authStore.isLoggedIn()) return null;
   const result = await userApi.getMe();
+  if (result.data) setOwner(result.data.id);
   authStore.user = result.data;
   return result.data;
 }

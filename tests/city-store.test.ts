@@ -13,7 +13,7 @@ describe("city store", () => {
   });
 
   it("restores the selected city or falls back to the first available city", () => {
-    storage.set("roamly_selected_city_v1", "SHANGHAI");
+    storage.set("roamly_selected_city_v1_cloud_dev", "SHANGHAI");
     const store = new CityStore();
     const selected = store.initialize([
       { code: "HANGZHOU", name: "杭州" },

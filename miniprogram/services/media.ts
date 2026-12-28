@@ -1,8 +1,8 @@
-import { backendStorageKey } from "../config/env";
+import { personalKey } from "../config/env";
 import { deleteMediaImage, uploadMediaImage } from "../api/media";
 import type { MediaAsset, MediaUploadPurpose } from "../types";
 
-const CLEANUP_QUEUE_KEY = () => backendStorageKey("roamly_media_cleanup_v1");
+const CLEANUP_QUEUE_KEY = () => personalKey("roamly_media_cleanup_v1");
 let cleanupPromise: Promise<void> | null = null;
 
 export async function uploadTemporaryImage(
@@ -40,10 +40,13 @@ export function flushMediaCleanupQueue(): Promise<void> {
 }
 
 async function flushCleanupQueue(): Promise<void> {
+  const owner = CLEANUP_QUEUE_KEY();
   const queue = readCleanupQueue();
   for (const mediaId of queue) {
+    if (owner !== CLEANUP_QUEUE_KEY()) return;
     try {
       await deleteMediaImage(mediaId);
+      if (owner !== CLEANUP_QUEUE_KEY()) return;
       removeFromCleanupQueue(mediaId);
     } catch {
       // 弱网或服务不可用时保留任务，下次启动继续清理。

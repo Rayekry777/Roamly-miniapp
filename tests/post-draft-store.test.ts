@@ -66,7 +66,7 @@ describe("post draft store", () => {
 
   it("restores persisted text and marks interrupted uploads as failed", () => {
     storage.set(
-      "roamly_post_draft_v1",
+      "roamly_post_draft_v1_cloud_dev",
       JSON.stringify({
         title: "草稿",
         content: "仍需继续编辑",
@@ -89,11 +89,11 @@ describe("post draft store", () => {
   it("removes persisted data only after an explicit clear", () => {
     const store = new PostDraftStore();
     store.updateText("content", "今天沿河散步");
-    expect(storage.has("roamly_post_draft_v1")).toBe(true);
+    expect(storage.has("roamly_post_draft_v1_cloud_dev")).toBe(true);
 
     store.clear();
 
-    expect(storage.has("roamly_post_draft_v1")).toBe(false);
+    expect(storage.has("roamly_post_draft_v1_cloud_dev")).toBe(false);
     expect(store.hasContent()).toBe(false);
   });
 });

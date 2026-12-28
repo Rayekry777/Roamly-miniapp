@@ -1,3 +1,4 @@
+import { personalKey } from "../config/env";
 import type {
   PostDraft,
   SectionSummary,
@@ -5,7 +6,7 @@ import type {
   UploadedMedia,
 } from "../types";
 
-const POST_DRAFT_KEY = "roamly_post_draft_v1";
+const POST_DRAFT_KEY = () => personalKey("roamly_post_draft_v1");
 
 function emptyDraft(): PostDraft {
   return {
@@ -21,7 +22,10 @@ function emptyDraft(): PostDraft {
 }
 
 export class PostDraftStore {
-  constructor(private readonly key = POST_DRAFT_KEY) {}
+  constructor(private readonly customKey?: string) {}
+  private get key() {
+    return this.customKey ?? POST_DRAFT_KEY();
+  }
   private draft = emptyDraft();
 
   restore(): PostDraft {

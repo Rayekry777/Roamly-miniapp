@@ -1,4 +1,4 @@
-import { getEnvironment } from "../config/env";
+import { getEnvironment, detecting } from "../config/env";
 import { authStore } from "../store/auth";
 import type { ErrorResult, Result } from "../types";
 import { navigateToLogin } from "./navigation";
@@ -36,6 +36,8 @@ export function request<
   T,
   TBody extends WechatMiniprogram.IAnyObject = WechatMiniprogram.IAnyObject,
 >(path: string, options: RequestOptions<TBody> = {}): Promise<Result<T>> {
+  const boot = detecting?.();
+  if (boot) return boot.then(() => request<T, TBody>(path, options));
   const method = options.method || "GET";
   const authMode = options.auth || "required";
   const base = getEnvironment().apiBaseUrl;
