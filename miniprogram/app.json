@@ -3,7 +3,8 @@
     "pages/home/index",
     "pages/sections/index",
     "pages/nearby/index",
-    "pages/me/index"
+    "pages/me/index",
+    "pages/debug/index"
   ],
   "subpackages": [
     {

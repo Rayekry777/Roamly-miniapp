@@ -1,0 +1,5 @@
+.debug { padding: 36rpx; color: #302c40; }
+.heading { font-size: 32rpx; font-weight: 600; }
+.note { font-size: 25rpx; color: #716b82; margin: 18rpx 0; }
+.panel { background: #fff; padding: 32rpx; border-radius: 24rpx; margin: 24rpx 0; }
+.line { display: flex; justify-content: space-between; padding: 16rpx 0; }

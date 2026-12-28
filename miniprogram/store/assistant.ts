@@ -1,3 +1,4 @@
+import { startTiming, markTiming, finishTiming } from "./turn-metrics";
 import {
   openSession,
   cancelTurn,
@@ -716,6 +717,7 @@ export class Assistant {
       pendingTurn: id,
       progress: "正在查找…",
     });
+    startTiming(id);
     this.append({ id: "u" + id, text, mine: true, turnId: id });
     this.extractChips(text);
     if (hasCapability(s, "turnEventsV1") || hasCapability(s, "historyV1")) {
@@ -795,6 +797,10 @@ export class Assistant {
     if (msg?.turnId === id) this.put({ ...msg, stopped: true });
   }
   private receive(id: string, e: TurnEvent) {
+    markTiming(id, "首事件");
+    if (e.type === "text") markTiming(id, "首段文字");
+    if (e.type === "card") markTiming(id, "首张卡片");
+    if (e.type === "done") markTiming(id, "流结束");
     if (e.type === "text" || e.type === "card") {
       const p = e.payload;
       const old = this.data.messages.find(
@@ -812,7 +818,7 @@ export class Assistant {
       if (e.type === "text") b.text = e.payload.text;
       else if (!e.payload.card.kind.endsWith("_PREVIEW"))
         b.cards = [display({ ...e.payload.card, actionId: undefined })];
-      if (b.text || b.cards?.length) this.put(b, e.type !== "card");
+      if (b.text || b.cards?.length) this.put(b, !!old && e.type !== "card");
     } else if (e.type === "stage")
       this.setData({
         progress: progressText({ stage: e.payload.stage } as Reply),
@@ -1077,6 +1083,7 @@ export class Assistant {
     else await this.requestTurn(s, id);
   }
   completeTurn(s: Session, id: string, r: Reply) {
+    finishTiming(id, r.mode);
     this.disconnect();
     s.contextVersion = r.contextVersion;
     // 服务端保留本次会话的起点。重复提交起点会重置已有的步行和驾车条件。

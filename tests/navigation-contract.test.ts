@@ -23,6 +23,7 @@ describe("five-entry navigation contract", () => {
       "pages/sections/index",
       "pages/nearby/index",
       "pages/me/index",
+      "pages/debug/index",
     ]);
   });
 

@@ -1,3 +1,4 @@
+import { markTiming } from "../store/turn-metrics";
 import { getEnvironment } from "../config/env";
 import { session } from "../utils/session";
 import type { Card, Reply } from "./assistant";
@@ -174,6 +175,7 @@ export function subscribeTurn(
       received = true;
       if (!current()) return;
       try {
+        markTiming(turnId, "首个数据块");
         decoder.push(data);
         if (decoder.done) stop("complete");
       } catch {

@@ -1,6 +1,7 @@
 <app-navbar title="" back="{{false}}" />
 
 <view class="me-page page-enter">
+  <navigator wx:if="{{showAssistant}}" class="assistant-row roamly-panel" url="/pages/debug/index"><t-icon name="tools" size="38rpx"/><text>开发调试中心</text><t-icon name="chevron-right" size="32rpx"/></navigator>
   <view wx:if="{{!loggedIn}}" class="login-state roamly-panel">
     <app-empty
       description="登录后查看个人资料、订单、券包和动态"

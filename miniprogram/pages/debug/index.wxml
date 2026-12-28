@@ -1,0 +1,19 @@
+<view class="debug" wx:if="{{enabled}}">
+<view class="heading">开发环境</view>
+<view class="note">未选择环境时自动检测。手动选择后固定使用，避免交易时切错服务。</view>
+<view class="panel" wx:for="{{rows}}" wx:key="code">
+<view class="heading">{{item.code==='mono'?'单体':'微服务'}} · {{item.online?'在线':'不可用'}} · {{item.ms}} ms</view>
+<view class="note">{{item.url}}</view>
+<button size="mini" disabled="{{busy || !item.online || active===item.code}}" bindtap="choose" data-code="{{item.code}}">{{active===item.code?'当前环境':'切换到此环境'}}</button>
+</view>
+<view class="panel" wx:if="{{target}}">
+<view class="heading">切换到{{target==='cloud'?'微服务':'单体'}}？</view>
+<view class="note">将退出当前账号并重启小程序。已提交的订单请在原环境核对，切换后需重新登录。</view>
+<button disabled="{{busy}}" bindtap="dismiss">留在当前环境</button>
+<button class="switch" loading="{{busy}}" bindtap="confirmSwitch">确认切换并退出登录</button>
+</view>
+<button loading="{{busy}}" bindtap="refresh">重新检测</button>
+<view class="panel"><view class="heading">最近一轮 · {{mode}}</view>
+<view class="note" wx:if="{{!metrics.length}}">尚无本次启动后的对话记录</view>
+<view class="line" wx:for="{{metrics}}" wx:key="label"><text>{{item.label}}</text><text>{{item.ms}} ms</text></view></view>
+</view>
