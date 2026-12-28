@@ -11,13 +11,18 @@ import type {
 } from "../../../types";
 import { requireLogin } from "../../../utils/navigation";
 import {
+  orderDetailUrl,
   shopDetailUrl,
   shopListUrl,
   orderResultUrl,
   voucherNoticeUrl,
 } from "../../../utils/routes";
 import { createRequestScope } from "../../../utils/scope";
-import { confirmOrder, createOrder } from "../../../services/order";
+import {
+  confirmOrder,
+  createOrder,
+  pendingOrderKey,
+} from "../../../services/order";
 import { openVoucherPayment } from "../../../services/payment-flow";
 
 Page({
@@ -39,6 +44,7 @@ Page({
     confirmQuantity: 1,
     confirmExpandedSection: "" as "promotion" | "payment" | "",
     confirmSubmitting: false,
+    pendingOrder: "",
   },
   showPhotoCredit() {
     wx.showModal({
@@ -118,6 +124,7 @@ Page({
     }
   },
   openConfirm() {
+    if (this.data.confirmSubmitting) return;
     const product = this.data.product;
     if (!product || product.status !== "ON_SALE") return;
     if (!requireLogin()) return;
@@ -138,7 +145,11 @@ Page({
   },
   noop() {},
   async refreshConfirmation(quantity: number) {
-    this.setData({ confirmLoading: true, confirmError: "" });
+    this.setData({
+      confirmLoading: true,
+      confirmError: "",
+      pendingOrder: "",
+    });
     try {
       const confirmation = await this.scope?.run(
         confirmOrder(this.productId, quantity),
@@ -147,6 +158,7 @@ Page({
       this.setData({
         confirmation,
         confirmQuantity: confirmation.quantity,
+        pendingOrder: pendingOrderKey(this.productId, confirmation.quantity),
         confirmErrorTitle: "",
       });
     } catch (error) {
@@ -175,28 +187,41 @@ Page({
     });
   },
   confirmDecrease() {
+    if (this.data.confirmSubmitting) return;
     const min = this.data.confirmation?.minQuantity || 1;
     const next = Math.max(min, this.data.confirmQuantity - 1);
     if (next !== this.data.confirmQuantity) void this.refreshConfirmation(next);
   },
   confirmIncrease() {
+    if (this.data.confirmSubmitting) return;
     const max = this.data.confirmation?.maxQuantity || 1;
     const next = Math.min(max, this.data.confirmQuantity + 1);
     if (next !== this.data.confirmQuantity) void this.refreshConfirmation(next);
   },
   async submitConfirmation() {
     if (
+      !this.data.confirmOpen ||
       this.data.confirmSubmitting ||
       this.data.confirmLoading ||
       !this.data.confirmation
     )
       return;
+    const { confirmQuantity, confirmation } = this.data;
     this.setData({ confirmSubmitting: true, confirmError: "" });
     try {
       const order = await createOrder(
         this.productId,
-        this.data.confirmQuantity,
+        confirmQuantity,
+        this.data.pendingOrder,
       );
+      this.setData({ confirmOpen: false, pendingOrder: "" });
+      if (
+        order.status !== "PENDING_PAYMENT" ||
+        order.payAmount !== confirmation.payAmount
+      ) {
+        wx.navigateTo({ url: orderDetailUrl(order.id) });
+        return;
+      }
       let paymentOutcome: "FAILED" | "CANCELLED" | "UNAVAILABLE" | "SUCCESS" =
         "SUCCESS";
       try {
@@ -214,13 +239,23 @@ Page({
       }
       wx.redirectTo({ url: orderResultUrl(order.id, paymentOutcome) });
     } catch (error) {
+      const pendingOrder = pendingOrderKey(this.productId, confirmQuantity);
+      if (pendingOrder) {
+        this.setData({
+          pendingOrder,
+          confirmErrorTitle: "下单结果待确认",
+          confirmError: "请重试原订单或前往“我的订单”查看",
+        });
+        return;
+      }
       const message =
         error instanceof Error ? error.message : "订单创建失败，请重新确认";
+      await this.refreshConfirmation(confirmQuantity);
+      if (!this.data.confirmation) return;
       this.setData({
         confirmError: message,
         confirmErrorTitle: "订单提交失败",
       });
-      await this.refreshConfirmation(this.data.confirmQuantity);
     } finally {
       this.setData({ confirmSubmitting: false });
     }

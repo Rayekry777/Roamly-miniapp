@@ -20,9 +20,9 @@
       <view class="quantity-row">
         <view class="quantity-copy"><text class="quantity-label">购买数量</text><text class="limit">每人限购 {{product.perUserLimit || '不限'}} 份</text></view>
         <view class="stepper">
-          <button class="stepper-button" disabled="{{!confirmation || quantity <= confirmation.minQuantity || refreshing}}" bind:tap="decrease">−</button>
+          <button class="stepper-button" disabled="{{!confirmation || quantity <= confirmation.minQuantity || refreshing || submitting || createdOrderId}}" bind:tap="decrease">−</button>
           <text class="stepper-value">{{quantity}}</text>
-          <button class="stepper-button" disabled="{{!confirmation || quantity >= confirmation.maxQuantity || refreshing}}" bind:tap="increase">+</button>
+          <button class="stepper-button" disabled="{{!confirmation || quantity >= confirmation.maxQuantity || refreshing || submitting || createdOrderId}}" bind:tap="increase">+</button>
         </view>
       </view>
       <view wx:if="{{confirmation}}" class="stock-hint">当前库存 {{confirmation.availableStock}} 份，最多可购 {{confirmation.maxQuantity}} 份</view>
@@ -56,12 +56,12 @@
 
     <view wx:if="{{error}}" class="error-card roamly-panel">
       <view class="error-title">{{confirmationErrorTitle || error}}</view>
-      <view class="retry-link" bind:tap="retry">重新确认</view>
+      <view wx:if="{{!pendingOrder}}" class="retry-link" bind:tap="retry">重新确认</view>
     </view>
   </block>
 </view>
 
 <view wx:if="{{product}}" class="submit-bar">
   <view class="submit-total"><view><text class="submit-currency">¥</text>{{confirmation ? confirmation.payAmountText : (fallbackPayAmountText || '0.00')}}</view><text>{{confirmation ? confirmation.quantity : quantity}}件</text></view>
-  <view class="submit-action pressable {{!confirmation || refreshing ? 'submit-action--disabled' : ''}}" bind:tap="submit">{{submitting ? '提交中…' : (createdOrderId ? '查看订单' : '提交订单')}}</view>
+  <view class="submit-action pressable {{!confirmation || refreshing ? 'submit-action--disabled' : ''}}" bind:tap="submit">{{submitting ? '提交中…' : (createdOrderId ? '查看订单' : (pendingOrder ? '重试原订单' : '提交订单'))}}</view>
 </view>

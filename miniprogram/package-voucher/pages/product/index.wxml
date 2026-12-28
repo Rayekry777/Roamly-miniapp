@@ -88,9 +88,9 @@
           <view class="confirm-product__title">{{product.title}}</view>
           <view class="confirm-product__validity">{{product.validityText}}</view>
           <view class="confirm-product__bottom"><text class="confirm-product__price">¥{{product.payAmountText}}</text><view class="confirm-stepper">
-            <button class="confirm-stepper__button" disabled="{{!confirmation || confirmQuantity <= confirmation.minQuantity || confirmLoading}}" bind:tap="confirmDecrease">−</button>
+            <button class="confirm-stepper__button" disabled="{{!confirmation || confirmQuantity <= confirmation.minQuantity || confirmLoading || confirmSubmitting}}" bind:tap="confirmDecrease">−</button>
             <text class="confirm-stepper__value">{{confirmQuantity}}</text>
-            <button class="confirm-stepper__button" disabled="{{!confirmation || confirmQuantity >= confirmation.maxQuantity || confirmLoading}}" bind:tap="confirmIncrease">+</button>
+            <button class="confirm-stepper__button" disabled="{{!confirmation || confirmQuantity >= confirmation.maxQuantity || confirmLoading || confirmSubmitting}}" bind:tap="confirmIncrease">+</button>
           </view></view>
         </view>
       </view>
@@ -110,6 +110,6 @@
       <view wx:if="{{confirmExpandedSection === 'payment'}}" class="confirm-payment__detail">提交后选择模拟支付成功、模拟支付失败或暂不支付</view>
       <view wx:if="{{confirmError}}" class="confirm-error"><text>{{confirmErrorTitle || confirmError}}</text><text class="confirm-error__detail">{{confirmError}}</text></view>
     </scroll-view>
-    <view class="confirm-submit"><view class="confirm-submit__total"><text>¥</text>{{confirmation ? confirmation.payAmountText : product.payAmountText}}<text class="confirm-submit__count">{{confirmQuantity}}件</text></view><view class="confirm-submit__button {{!confirmation || confirmLoading || confirmSubmitting ? 'confirm-submit__button--disabled' : ''}}" bind:tap="submitConfirmation">{{confirmLoading ? '确认中…' : (confirmSubmitting ? '提交中…' : '提交订单')}}</view></view>
+    <view class="confirm-submit"><view class="confirm-submit__total"><text>¥</text>{{confirmation ? confirmation.payAmountText : product.payAmountText}}<text class="confirm-submit__count">{{confirmQuantity}}件</text></view><view class="confirm-submit__button {{!confirmation || confirmLoading || confirmSubmitting ? 'confirm-submit__button--disabled' : ''}}" bind:tap="submitConfirmation">{{confirmLoading ? '确认中…' : (confirmSubmitting ? '提交中…' : (pendingOrder ? '重试原订单' : '提交订单'))}}</view></view>
   </view>
 </view>
