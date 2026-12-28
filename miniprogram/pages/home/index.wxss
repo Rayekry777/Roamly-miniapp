@@ -14,6 +14,7 @@
 }
 
 .home-location__refresh {
+  flex: none;
   margin-left: 4rpx;
   color: var(--roamly-action);
   font-size: 24rpx;
@@ -130,7 +131,8 @@
   background: #fff;
 }
 
-.city-label { flex: 1; font-weight: 650; font-size: 28rpx; }
+.city-label { display: flex; align-items: center; flex: 1; min-width: 0; gap: 6rpx; font-weight: 650; font-size: 28rpx; }
+.city-label text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .community { margin-right: auto; font-size: 36rpx; color: var(--roamly-text); font-weight: 750; }
 .picks { padding: 12rpx 24rpx 14rpx; border-bottom: 1rpx solid var(--roamly-border); }
 .picks__bar, .pick__foot { display: flex; align-items: center; justify-content: space-between; }
@@ -139,11 +141,16 @@
 .dual { display: flex; gap: 18rpx; align-items: flex-start; }
 .feed-column, .pick { width: calc(50% - 9rpx); min-width: 0; }
 .feed-column { display: flex; flex-direction: column; gap: 18rpx; }
-.pick__cover { background: #f4efec; position: relative; border-radius: 26rpx; overflow: hidden; }
-.pick__photo { display: block; width: 100%; height: 244rpx; }
+.pick__cover { height: 244rpx; background: #f4efec; position: relative; border-radius: 26rpx; overflow: hidden; }
+.pick__cover app-image { display: block; width: 100%; height: 100%; }
 .pick__score { position: absolute; top: 16rpx; left: 16rpx; background: rgba(24, 18, 18, .7); color: #fff4d6; padding: 6rpx 14rpx; border-radius: 22rpx; font-size: 22rpx; font-weight: 650; }
 .pick__title, .pick__why { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pick__title { font-size: 29rpx; font-weight: 700; margin: 15rpx 2rpx 6rpx; }
 .pick__why { color: #66626a; font-size: 24rpx; }
-.pick__foot { min-height: 72rpx; font-size: 24rpx; font-weight: 600; color: #b9353c; }
+.pick__foot text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pick__ask { display: flex; align-items: center; justify-content: center; gap: 6rpx; padding: 0 14rpx; min-height: 76rpx; flex: none; border-radius: 18rpx; font-size: 23rpx; background: #fff0ea; color: #a13330; }
+.pick__ask--pressed { background: #ffdfd5; }
+.pick__foot { gap: 10rpx; min-height: 76rpx; font-size: 24rpx; font-weight: 600; color: #b9353c; }
 .pick--placeholder { min-height: 348rpx; background: #faf8f7; padding: 28rpx; box-sizing: border-box; border-radius: 24rpx; }
+
+.reminder{display:flex;align-items:center;justify-content:space-between;background:#fff1e9;color:#903c24;border-radius:20rpx;padding:22rpx 26rpx;margin:12rpx 24rpx;font-size:27rpx;font-weight:600}

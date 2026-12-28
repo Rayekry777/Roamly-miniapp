@@ -1,3 +1,4 @@
+import { audience, collectReminders } from "../../services/reminders";
 import {
   ensureDiscoveryContext,
   ensureRealLocation,
@@ -24,17 +25,21 @@ import {
 import {
   postDetailUrl,
   sectionDetailUrl,
+  shopDetailUrl,
   userProfileUrl,
 } from "../../utils/routes";
 import { createRequestScope } from "../../utils/scope";
 import { loadPicks, type presentPicks } from "../../services/home-picks";
 import { session } from "../../utils/session";
-import { shopDetailUrl } from "../../utils/routes";
+import { voiceEntryEnabled } from "../../config/env";
 
 const PAGE_SIZE = 10;
 
 Page({
   data: {
+    reminder: "",
+    assistantEnabled: voiceEntryEnabled(),
+    assistantVisible: false,
     mode: "RECOMMENDED" as HomeFeedMode,
     sections: [] as SectionSummary[],
     feedCount: 0,
@@ -56,6 +61,7 @@ Page({
     locationLabel: "",
     locationSource: "",
     locationStatus: "LOCATING",
+    locationError: "",
     cityReady: false,
     cityPickerVisible: false,
     cityLoading: false,
@@ -67,9 +73,42 @@ Page({
     this.syncCurrentFeed();
     void this.initializeHome();
   },
+  reminderVersion: 0,
+  onHide() {
+    this.reminderVersion++;
+  },
+  openReminders() {
+    if (authStore.isLoggedIn())
+      wx.navigateTo({ url: "/package-user/pages/reminders/index" });
+  },
+  onAssistantVisibility(
+    e: WechatMiniprogram.CustomEvent<{ visible: boolean }>,
+  ) {
+    this.setData({ assistantVisible: e.detail.visible });
+    this.syncOverlay();
+  },
+  syncOverlay() {
+    // 自定义 tabBar 独立于 page-container 的层叠上下文。
+    syncTabBar(this, this.data.assistantVisible || this.data.cityPickerVisible);
+  },
   onShow() {
-    syncTabBar(this);
+    this.syncOverlay();
     const loggedIn = authStore.isLoggedIn();
+    const request = ++this.reminderVersion;
+    this.setData({ reminder: "" });
+    if (loggedIn) {
+      const scope = audience();
+      void collectReminders(scope)
+        .then(({ items }) => {
+          if (request === this.reminderVersion && scope.valid() && items[0])
+            this.setData({
+              reminder:
+                items[0].title +
+                (items.length > 1 ? " 等 " + items.length + " 条提醒" : ""),
+            });
+        })
+        .catch(() => undefined);
+    }
     const locationState = cityStore.getState();
     const selectedCityCode = locationState.selectedCity?.code || "";
     const locationKey = `${locationState.selectionMode}:${selectedCityCode}:${locationState.locationContext?.districtCode || ""}`;
@@ -79,7 +118,7 @@ Page({
     if (cityChanged) {
       this.cityCode = selectedCityCode;
       this.locationKey = locationKey;
-      feedStore.resetFeed("RECOMMENDED");
+      this.resetRecommendations();
       const context = locationState.locationContext;
       this.setData({
         locationLabel: formatLocationArea(
@@ -119,6 +158,7 @@ Page({
     this.restoreScrollPosition();
   },
   onUnload() {
+    this.reminderVersion++;
     this.pickVersion++;
     this.scope?.close();
   },
@@ -126,6 +166,7 @@ Page({
     feedStore.setScrollTop(this.data.mode, event.scrollTop);
   },
   onReachBottom() {
+    if (!this.data.cityReady) return;
     const state = feedStore.getState(this.data.mode);
     if (state.hasMore && !state.loading && !state.refreshing) {
       void this.loadFeed(this.data.mode);
@@ -167,7 +208,7 @@ Page({
       this.cityCode = "";
       this.setData({
         locationStatus: locationStatus === "DENIED" ? "DENIED" : "FAILED",
-        feedError: locationFailureMessage(locationError),
+        locationError: locationFailureMessage(locationError),
       });
     }
 
@@ -180,9 +221,15 @@ Page({
     }
     this.restoreScrollPosition();
   },
+  feedRequests: { RECOMMENDED: 0, FOLLOWING: 0 },
+  resetRecommendations() {
+    this.feedRequests.RECOMMENDED++;
+    feedStore.resetFeed("RECOMMENDED");
+  },
   async loadFeed(mode: HomeFeedMode, refresh = false) {
     if (!feedStore.startLoading(mode, refresh)) return;
-    const requestLocationKey = this.locationKey;
+    const sequence = ++this.feedRequests[mode];
+    const currentRequest = () => sequence === this.feedRequests[mode];
     if (mode === this.data.mode) {
       this.setData({ feedError: "" });
       this.syncCurrentFeed();
@@ -191,7 +238,7 @@ Page({
     try {
       if (mode === "RECOMMENDED" && !this.cityCode) {
         const city = await this.scope?.run(ensureDiscoveryContext());
-        if (!city) return;
+        if (!city || !currentRequest()) return;
         this.cityCode = city.code;
       }
 
@@ -216,24 +263,25 @@ Page({
           size: PAGE_SIZE,
         }),
       );
-      if (!page) return;
-      if (mode === "RECOMMENDED" && requestLocationKey !== this.locationKey) {
-        return;
-      }
+      if (!page || !currentRequest()) return;
       feedStore.applyPage(mode, page, refresh);
     } catch (error) {
-      feedStore.finishLoading(mode);
-      if (mode === this.data.mode) {
+      if (currentRequest() && mode === this.data.mode)
         this.setData({ feedError: this.errorMessage(error) });
-      }
     } finally {
-      feedStore.finishLoading(mode);
-      if (mode === this.data.mode) this.syncCurrentFeed();
+      if (currentRequest()) {
+        feedStore.finishLoading(mode);
+        if (mode === this.data.mode) this.syncCurrentFeed();
+      }
     }
   },
   async refreshCurrentFeed() {
-    void this.refreshPicks();
     try {
+      if (!this.data.cityReady) {
+        await this.restoreLocation();
+        return;
+      }
+      void this.refreshPicks();
       await this.loadFeed(this.data.mode, true);
     } finally {
       wx.stopPullDownRefresh();
@@ -258,7 +306,8 @@ Page({
     await this.loadFeed(this.data.mode, true);
   },
   async restoreLocation() {
-    this.setData({ locationStatus: "LOCATING", feedError: "" });
+    if (this.data.locationStatus === "LOCATING") return;
+    this.setData({ locationStatus: "LOCATING", locationError: "" });
     try {
       if (cityStore.getState().locationStatus === "DENIED") {
         const granted = await openLocationSettings();
@@ -270,7 +319,7 @@ Page({
       this.cityCode = context.code;
       void this.refreshPicks();
       this.locationKey = this.locationKeyFor(context);
-      feedStore.resetFeed("RECOMMENDED");
+      this.resetRecommendations();
       this.setData({
         locationLabel: formatLocationArea(context.name, context.districtName),
         locationSource: "当前定位",
@@ -279,14 +328,19 @@ Page({
       });
       await this.loadFeed(this.data.mode, true);
     } catch (error) {
+      const message = locationFailureMessage(error);
       this.setData({
-        locationStatus: cityStore.getState().locationStatus,
-        feedError: locationFailureMessage(error),
+        locationStatus:
+          cityStore.getState().locationStatus === "DENIED"
+            ? "DENIED"
+            : "FAILED",
+        locationError: message,
       });
+      if (this.data.cityReady) wx.showToast({ icon: "none", title: message });
     }
   },
   async openCityPicker() {
-    if (this.data.cityLoading) return;
+    if (this.data.cityLoading || this.data.assistantVisible) return;
     this.setData({ cityLoading: true });
     try {
       const cities = await this.scope?.run(loadAvailableCities());
@@ -306,6 +360,7 @@ Page({
             ),
           cityPickerVisible: true,
         });
+        this.syncOverlay();
       }
     } catch (error) {
       wx.showToast({
@@ -318,6 +373,7 @@ Page({
   },
   closeCityPicker() {
     this.setData({ cityPickerVisible: false });
+    this.syncOverlay();
   },
   noop() {},
   selectCity(event: WechatMiniprogram.TouchEvent) {
@@ -330,7 +386,7 @@ Page({
       currentLocation.selectionMode === "REAL_LOCATION" &&
       currentLocation.selectedCity?.code === city.code
     ) {
-      this.setData({ cityPickerVisible: false });
+      this.closeCityPicker();
       return;
     }
     cityStore.select(city);
@@ -338,9 +394,9 @@ Page({
     this.cityCode = city.code;
     void this.refreshPicks();
     this.locationKey = `MANUAL_CITY:${city.code}:`;
-    feedStore.resetFeed("RECOMMENDED");
+    this.resetRecommendations();
+    this.closeCityPicker();
     this.setData({
-      cityPickerVisible: false,
       locationLabel: city.name,
       locationSource: "已选择",
       locationStatus: "IDLE",
@@ -470,6 +526,18 @@ Page({
     } finally {
       if (version === this.pickVersion) this.setData({ picking: false });
     }
+  },
+  askPick(event: WechatMiniprogram.TouchEvent) {
+    if (this.data.cityPickerVisible || !this.data.assistantEnabled) return;
+    const pick = this.data.picks.find(
+      (item) => String(item.shopId) === String(event.currentTarget.dataset.id),
+    );
+    if (pick)
+      this.selectComponent("#home-assistant")?.openSheet(
+        "SHOP",
+        String(pick.shopId),
+        pick.name,
+      );
   },
   openPick(event: WechatMiniprogram.TouchEvent) {
     const id = event.currentTarget.dataset.id;

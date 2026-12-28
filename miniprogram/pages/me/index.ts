@@ -62,6 +62,10 @@ Page({
     const url = "/package-voucher/pages/wallet/index";
     if (requireLogin(url)) wx.navigateTo({ url });
   },
+  openReminders() {
+    const url = "/package-user/pages/reminders/index";
+    if (requireLogin(url)) wx.navigateTo({ url });
+  },
   openCustomerService() {
     const url = "/package-user/pages/customer-service/index";
     if (requireLogin(url)) wx.navigateTo({ url });

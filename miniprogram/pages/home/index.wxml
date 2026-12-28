@@ -1,22 +1,23 @@
+<page-meta page-style="{{assistantVisible||cityPickerVisible?'overflow:hidden;':''}}" />
 <app-navbar title="Roamly" back="{{false}}" />
 
 <view class="home-page page-enter">
   <view class="home-location">
     <t-icon name="location" size="30rpx" />
-    <view wx:if="{{locationLabel}}" class="city-label" bind:tap="openCityPicker">{{locationLabel}} <t-icon name="chevron-down" size="24rpx" /></view>
+    <view wx:if="{{locationLabel}}" class="city-label" bind:tap="openCityPicker"><text>{{locationLabel}}</text><t-icon name="chevron-down" size="24rpx" /></view>
     <text wx:elif="{{locationStatus === 'LOCATING'}}" class="home-location__muted">正在定位…</text>
-    <text wx:else class="home-location__muted">定位失败，点击重试</text>
-    <text class="home-location__refresh" bind:tap="restoreLocation">{{locationStatus === 'LOCATING' ? '定位中' : '恢复定位'}}</text>
+    <text wx:else class="home-location__muted" bind:tap="restoreLocation" aria-role="button">定位失败，点击重试</text>
+    <text wx:if="{{locationLabel}}" class="home-location__refresh" bind:tap="restoreLocation">{{locationStatus === 'LOCATING' ? '定位中' : '恢复定位'}}</text>
     <text class="home-location__refresh" bind:tap="openCityPicker">切换城市</text>
   </view>
-  <voice-entry hint="找好店、比套餐、查订单" />
-  <!-- 错误状态只保留一个：内容请求失败时优先展示网络错误，避免与定位错误重复占位。 -->
-  <view wx:if="{{!cityReady && !feedError && (locationStatus === 'FAILED' || locationStatus === 'DENIED')}}" class="home-location-error">
+  <voice-entry id="home-assistant" bind:visibility="onAssistantVisibility" disabled="{{cityPickerVisible}}" hint="找好店、比套餐、查订单" />
+  <view wx:if="{{!cityReady && (locationStatus === 'FAILED' || locationStatus === 'DENIED')}}" class="home-location-error">
     <t-icon name="location" size="56rpx" />
-    <text>{{locationStatus === 'DENIED' ? '未获得定位权限，当前按城市浏览' : '定位不可用，当前按城市浏览'}}</text>
+    <text>{{locationError || '未能获取当前位置，可重试定位或手动选择城市。'}}</text>
     <view class="home-location-error__action" bind:tap="restoreLocation">重新定位</view>
   </view>
 
+  <view wx:if="{{reminder}}" class="reminder pressable" bind:tap="openReminders"><text>{{reminder}}</text><text>查看 ›</text></view>
   <block wx:if="{{cityReady}}">
   <view wx:if="{{picks.length || picking}}" class="picks">
     <view class="picks__bar"><text>{{pickHeading}}</text><view class="picks__tag"><text wx:if="{{personal}}">✦ AI 精选</text><text wx:else>人气好店</text></view></view>
@@ -24,13 +25,13 @@
       <view class="pick" wx:for="{{picks}}" wx:key="shopId">
         <view class="pressable" data-id="{{item.shopId}}" bind:tap="openPick" aria-role="button" aria-label="查看{{item.name}}">
           <view class="pick__cover">
-            <app-image src="{{item.cover}}" custom-class="pick__photo" lazy="{{false}}"/>
+            <app-image src="{{item.cover}}" lazy="{{false}}"/>
             <view wx:if="{{item.rating}}" class="pick__score">★ {{item.rating}}</view>
           </view>
           <view class="pick__title">{{item.name}}</view>
           <view class="pick__why">{{item.reason}}</view>
         </view>
-        <view class="pick__foot"><text>{{item.price || item.category}}</text><voice-entry compact="{{true}}" type="SHOP" target="{{item.shopId}}" context-title="{{item.name}}" label="问这家" /></view>
+        <view class="pick__foot"><text>{{item.price || item.category}}</text><view wx:if="{{assistantEnabled}}" class="pick__ask" data-id="{{item.shopId}}" catch:tap="askPick" hover-class="pick__ask--pressed" aria-role="button" aria-label="询问{{item.name}}"><t-icon name="chat" size="26rpx"/>问这家</view></view>
       </view>
     </view>
     <view wx:else class="dual"><view class="pick pick--placeholder" wx:for="{{[0,1]}}" wx:key="*this"><t-skeleton theme="paragraph" row-col="{{[1,1,1]}}" loading /></view></view>

@@ -1,0 +1,23 @@
+<app-navbar title="业务提醒"/>
+<view class="wrap">
+ <view class="tile" wx:if="{{landingMessage}}">{{landingMessage}}</view>
+ <view class="head"><text>近期动态</text><text class="link" bind:tap="refresh">{{loading?'核对中…':'刷新'}}</text></view>
+ <view wx:if="{{incomplete}}" class="muted">部分业务未能核实，稍后可刷新。</view>
+ <view class="tile" wx:if="{{!loading&&!items.length&&!incomplete}}">暂时没有新提醒</view>
+ <view class="tile" wx:for="{{items}}" wx:key="key">
+  <view bind:tap="act" data-key="{{item.key}}"><view class="title">{{item.title}} ›</view><view class="muted">{{item.detail}}</view></view>
+  <view class="link" bind:tap="act" data-action="dismiss" data-key="{{item.key}}">已知晓</view>
+ </view>
+ <view class="head">微信订阅</view>
+ <view class="muted">{{supported?'每次订阅只提醒一次。未订阅时仍可查看站内动态。':'当前环境仅提供站内提醒与规则预览。'}}</view>
+ <view class="group"><view class="topic {{selected===index?'active':''}}" wx:for="{{topics}}" wx:key="*this" bind:tap="choose" data-index="{{index}}">{{item}}</view></view>
+ <view class="tile">
+  <view class="title">{{topics[selected]}}提醒</view>
+  <view class="muted">{{descriptions[selected]}}</view>
+  <block wx:if="{{supported}}">
+   <view class="state">{{checking?'正在核对订阅状态…':channels[selected].label}}</view>
+   <button wx:if="{{channels[selected].enabled}}" class="subscribe {{channels[selected].state==='WAITING'?'cancel':''}}" bind:tap="subscribe" loading="{{saving}}" disabled="{{saving || channels[selected].state==='SENDING'}}">{{channels[selected].state==='WAITING'?'停止本次提醒':'订阅一次'}}</button>
+   <view class="muted" wx:if="{{problem}}">{{problem}}</view>
+  </block>
+ </view>
+</view>
