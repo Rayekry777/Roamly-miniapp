@@ -1,10 +1,10 @@
+import { developGateway } from "./dev-target";
+
 type EnvVersion = "develop" | "trial" | "release";
 interface EnvironmentConfig {
   apiBaseUrl: string;
   assetBaseUrl: string;
 }
-
-const developGateway = "http://192.168.126.129:18080";
 
 const environments: Record<EnvVersion, EnvironmentConfig> = {
   develop: {
@@ -62,7 +62,7 @@ export function startupDetection() {
   if (
     !voiceEntryEnabled() ||
     wx.getStorageSync(selectionKey) ||
-    wx.getStorageSync(backendStorageKey("roamly_satoken_v1"))
+    wx.getStorageSync(backendStorageKey("roamly_wx_token_v1"))
   )
     return;
   boot = detectBackends()
@@ -71,7 +71,7 @@ export function startupDetection() {
       if (online.length === 1) {
         selected = online[0]!.code;
         // 登录后固定目标，防止下一次冷启动误将会话发往另一个环境。
-        if (wx.getStorageSync(backendStorageKey("roamly_satoken_v1")))
+        if (wx.getStorageSync(backendStorageKey("roamly_wx_token_v1")))
           rememberBackend(selected);
       }
     })
@@ -93,12 +93,21 @@ export function getEnvironment(): EnvironmentConfig {
     : environments[version];
 }
 
-/** 开发网关单独保存会话和待删除资产，保留原环境数据。 */
+// 旧开发会话只属于首次联调的网关。切换主机或端口后不能回读旧令牌与草稿。
+const legacyCloudApi = "http://192.168.126.129:18080/api";
+export function developmentStorageKey(key: string, backend: Backend): string {
+  if (backend === "mono") return key + "_mono_dev";
+  const api = environments.develop.apiBaseUrl;
+  const suffix = api === legacyCloudApi ? "" : "@" + encodeURIComponent(api);
+  return key + "_cloud_dev" + suffix;
+}
+
 export function backendStorageKey(key: string): string {
   const current = getEnvironment();
-  return current === environments.develop || current === mono
-    ? key + "_" + activeBackend() + "_dev"
-    : key;
+  if (current === environments.develop)
+    return developmentStorageKey(key, "cloud");
+  if (current === mono) return developmentStorageKey(key, "mono");
+  return key;
 }
 
 /** 联调入口。体验和正式版在服务端与 WSS 域名验收后再开启。 */

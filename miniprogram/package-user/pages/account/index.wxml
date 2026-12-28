@@ -7,9 +7,7 @@
       <view class="divider"/>
       <view class="nickname-block"><view class="account-row"><text class="label">昵称</text><t-input class="nickname-input" value="{{nickname}}" maxlength="16" disabled="{{!profile.nicknameEditable}}" placeholder="2–16个字符" bind:change="onNickname"/></view><view class="nickname-meta"><text>{{profile.nicknameEditable ? '今天还可以修改一次' : '今天已修改，明天可再次修改'}}</text><text wx:if="{{profile.nicknameEditable}}" class="action pressable" bind:tap="saveNickname">{{savingNickname ? '保存中' : '保存昵称'}}</text></view></view>
       <view class="divider"/>
-      <view class="account-row pressable" bind:tap="openPhoneChange"><text class="label">手机号</text><text class="row-value">{{profile.phone}} ›</text></view>
-      <view class="divider"/>
-      <view class="account-row pressable" bind:tap="openPasswordChange"><text class="label">密码</text><text class="row-value">重置密码 ›</text></view>
+      <view class="account-row"><text class="label">登录方式</text><text class="row-value">微信</text></view>
       <view class="divider"/>
       <picker mode="selector" range="{{genderOptions}}" value="{{genderIndex}}" disabled="{{savingProfile || loggingOut}}" bind:change="onGender"><view class="account-row pressable"><text class="label">性别</text><text class="row-value">{{genderLabel}} ›</text></view></picker>
       <view class="divider"/>

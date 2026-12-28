@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { developGateway } from "../miniprogram/config/dev-target";
 import {
   backendStorageKey,
   getEnvironment,
@@ -12,14 +13,17 @@ afterEach(() => vi.unstubAllGlobals());
 it("开发版隔离单体会话，保留网关的 API 和媒体路径", () => {
   vi.stubGlobal("wx", {
     getAccountInfoSync: () => ({ miniProgram: { envVersion: "develop" } }),
-    getStorageSync: (key: string) => (key === "roamly_satoken_v1" ? "old" : ""),
+    getStorageSync: (key: string) =>
+      key === "roamly_wx_token_v1" ? "old" : "",
   });
   expect(session.getToken()).toBe("");
   expect(getEnvironment()).toEqual({
-    apiBaseUrl: "http://192.168.126.129:18080/api",
-    assetBaseUrl: "http://192.168.126.129:18080",
+    apiBaseUrl: developGateway + "/api",
+    assetBaseUrl: developGateway,
   });
-  expect(voiceSocketUrl()).toBe("ws://192.168.126.129:18080/api/v1/voice/ws");
+  expect(voiceSocketUrl()).toBe(
+    developGateway.replace(/^http/, "ws") + "/api/v1/voice/ws",
+  );
 });
 
 it.each(["trial", "release"])("%s 保留原来的 HTTPS 地址和会话键", (version) => {
@@ -27,7 +31,7 @@ it.each(["trial", "release"])("%s 保留原来的 HTTPS 地址和会话键", (ve
     getAccountInfoSync: () => ({ miniProgram: { envVersion: version } }),
   });
   expect(getEnvironment().apiBaseUrl).toMatch(/^https:\/\//);
-  expect(backendStorageKey("roamly_satoken_v1")).toBe("roamly_satoken_v1");
+  expect(backendStorageKey("roamly_wx_token_v1")).toBe("roamly_wx_token_v1");
 });
 
 it("微服务按年月存储的媒体沿用图片署名", () => {

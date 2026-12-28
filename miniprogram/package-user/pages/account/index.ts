@@ -139,12 +139,6 @@ Page({
       this.setData({ savingAvatar: false });
     }
   },
-  openPhoneChange() {
-    wx.navigateTo({ url: "/package-user/pages/phone-change/index" });
-  },
-  openPasswordChange() {
-    wx.navigateTo({ url: "/package-user/pages/password-change/index" });
-  },
   async logout() {
     if (this.data.loggingOut || this.data.savingProfile) return;
     this.setData({ loggingOut: true });

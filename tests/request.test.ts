@@ -114,7 +114,7 @@ describe("request", () => {
     });
     expect(authStore.token).toBe("");
     expect(removeStorageSync).toHaveBeenCalledWith(
-      "roamly_satoken_v1_cloud_dev",
+      "roamly_wx_token_v1_cloud_dev",
     );
     expect(navigateTo).toHaveBeenCalledTimes(1);
     expect(wx.showToast).not.toHaveBeenCalled();
@@ -183,7 +183,7 @@ describe("request", () => {
     expect(vi.mocked(wx.request).mock.calls[1]?.[0].header).toEqual({});
     expect(vi.mocked(wx.navigateTo)).not.toHaveBeenCalled();
     expect(removeStorageSync).toHaveBeenCalledWith(
-      "roamly_satoken_v1_cloud_dev",
+      "roamly_wx_token_v1_cloud_dev",
     );
   });
 

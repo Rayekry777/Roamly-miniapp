@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  changePassword,
-  changePhone,
+  wechatLogin,
   getCurrentProfile,
   getPublicProfile,
   updateAvatar,
@@ -54,28 +53,13 @@ describe("consumer account APIs", () => {
     });
   });
 
-  it("sends all server-validated security fields", async () => {
-    await changePhone("Roamly123", "13900139000", "123456");
-    await changePassword("Roamly123", "NewPass123", "NewPass123", "654321");
-
-    expect(requestMock).toHaveBeenNthCalledWith(1, "/v1/users/me/phone", {
-      method: "PUT",
-      data: {
-        currentPassword: "Roamly123",
-        newPhone: "13900139000",
-        code: "123456",
-      },
+  it("only submits the one-time code to the selected environment", async () => {
+    await wechatLogin("one-use-code");
+    expect(requestMock).toHaveBeenCalledWith("/v1/auth/wechat-sessions", {
+      method: "POST",
+      auth: "public",
       dedupe: false,
-    });
-    expect(requestMock).toHaveBeenNthCalledWith(2, "/v1/users/me/password", {
-      method: "PUT",
-      data: {
-        currentPassword: "Roamly123",
-        newPassword: "NewPass123",
-        confirmPassword: "NewPass123",
-        code: "654321",
-      },
-      dedupe: false,
+      data: { code: "one-use-code" },
     });
   });
 });

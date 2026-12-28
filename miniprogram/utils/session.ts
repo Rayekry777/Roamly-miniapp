@@ -5,7 +5,7 @@ import {
   activeBackend,
   voiceEntryEnabled,
 } from "../config/env";
-const TOKEN_KEY = () => backendStorageKey("roamly_satoken_v1");
+const TOKEN_KEY = () => backendStorageKey("roamly_wx_token_v1");
 
 export const session = {
   getToken(): string {

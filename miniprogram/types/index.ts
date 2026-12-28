@@ -36,7 +36,7 @@ export interface UserDTO {
 export type SmsCodeScene = "LOGIN" | "REGISTRATION";
 export type UserGender = "UNDISCLOSED" | "MALE" | "FEMALE";
 export interface CurrentUserProfile extends UserDTO {
-  phone: string;
+  phone: string | null;
   gender: UserGender;
   birthday: string | null;
   nicknameEditable: boolean;

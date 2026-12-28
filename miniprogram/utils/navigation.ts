@@ -68,7 +68,8 @@ export function navigateAfterLogin(redirect: string): void {
 
 export function syncTabBar(
   page: WechatMiniprogram.Page.Instance<any, any>,
+  overlayVisible = false,
 ): void {
   const tabBar = page.getTabBar?.();
-  if (tabBar) tabBar.setData({ value: `/${page.route}` });
+  if (tabBar) tabBar.setData({ value: `/${page.route}`, overlayVisible });
 }

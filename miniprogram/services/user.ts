@@ -12,10 +12,6 @@ export const getPublicProfile = userApi.getPublicProfile;
 export const getCurrentProfile = userApi.getCurrentProfile;
 export const updateProfile = userApi.updateProfile;
 export const updateNickname = userApi.updateNickname;
-export const sendPhoneChangeCode = userApi.sendPhoneChangeCode;
-export const changePhone = userApi.changePhone;
-export const sendPasswordChangeCode = userApi.sendPasswordChangeCode;
-export const changePassword = userApi.changePassword;
 export const signIn = userApi.signIn;
 export const signCount = userApi.signCount;
 

@@ -1,1 +1,8 @@
-.login-page { position: relative; min-height: 100vh; overflow-x: hidden; padding-bottom: calc(54rpx + env(safe-area-inset-bottom)); box-sizing:border-box; background: linear-gradient(165deg,#ffeae1 0%, #fffaf8 48%,#fff 100%); }.login-panel { position: relative; z-index: 2; margin: 46rpx 24rpx 0; padding: 46rpx 30rpx 40rpx; }.brand-logo { display: block; width: 88rpx; height: 88rpx; margin-bottom: 20rpx; }.mode-title { margin-bottom: 28rpx; font-size: 42rpx; font-weight: 750; }.fields { overflow: hidden; margin: 0 0 28rpx; padding: 10rpx 18rpx; border-radius: 32rpx; background: #f9f7f6; }.field-line { height: 1rpx; background: var(--roamly-border); }.code-row { display: flex; min-width: 0; align-items: center; gap: 8rpx; }.code-input { min-width: 0; flex: 1; width: 0; }.code-button { flex: 0 0 178rpx; min-width: 178rpx; white-space: nowrap; }.mode-actions { display:flex; align-items:center; justify-content:space-between; margin-top:30rpx; padding:0 10rpx; }.mode-actions--center { justify-content:center; }.mode-link { color:var(--roamly-action); font-size:25rpx; }.login-foot { position: relative; margin: 42rpx 0; width: 100%; color: var(--roamly-muted); font-size: 20rpx; text-align: center; }.orb { position: absolute; width: 500rpx; height: 500rpx; border-radius: 50%; opacity: .5; }.orb--one { top: -220rpx; right: -160rpx; background: #ffd9d5; }.orb--two { bottom: -260rpx; left: -180rpx; background: #ffe9df; }
+.login-page{min-height:100vh;background:linear-gradient(#fff1eb, #fff 65%);text-align:center}
+.panel{padding:18vh 54rpx 60rpx}
+.logo{width:142rpx;height:142rpx}
+.title{font-size:46rpx;font-weight:bold;margin:30rpx 0 20rpx}
+.desc,.hint{color:#666574;line-height:1.7;font-size:26rpx}
+.wechat{background:#078753;color:#fff;width:100%!important;line-height:96rpx;border-radius:60rpx;margin:100rpx auto 28rpx;font-size:32rpx}
+.hint{font-size:23rpx}
+.error{color:#b73327;margin-bottom:24rpx}
