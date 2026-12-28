@@ -1,6 +1,8 @@
+import type { RoutePatch } from "../services/assistant-stream";
 import { startTiming, markTiming, finishTiming } from "./turn-metrics";
 import {
   openSession,
+  compareTask,
   cancelTurn,
   createConversation,
   readConversation,
@@ -68,7 +70,7 @@ const refusedBeforeExecution = (e: unknown) =>
   ((e.statusCode === 503 && e.code === "VOICE_DISABLED") ||
     (e.statusCode === 429 && e.code === "VOICE_LIMIT"));
 const modeLabel = (mode?: string) =>
-  mode === "AI" ? "AI 推荐" : mode === "BASIC" ? "基础查询" : "助手查询";
+  mode === "AI" ? "AI 助手" : mode === "BASIC" ? "基础查询" : "助手查询";
 function initialQuick(source: string) {
   return followUps(suggestions[source] || suggestions.HOME);
 }
@@ -85,7 +87,13 @@ import {
   type TurnEvent,
   type Subscription,
 } from "../services/assistant-stream";
-import { markOrderChanged, onAssistantReset } from "./assistant-lifecycle";
+import {
+  markOrderChanged,
+  onAssistantReset,
+  onAssistantVisibility,
+  assistantForeground,
+  publishAssistantStatus,
+} from "./assistant-lifecycle";
 import { getEnvironment } from "../config/env";
 export interface Context {
   type: string;
@@ -117,8 +125,14 @@ export const initialData = () => ({
   asr: false,
   tts: false,
   originLabel: "",
+  routeTarget: "",
+  compareTarget: "",
+  comparing: false,
   pendingTurn: "",
   progress: "",
+  steps: [] as string[],
+  traceId: "",
+  question: "",
   canTrade: false,
   city: "",
   draft: "",
@@ -160,6 +174,29 @@ function fromHistory(item: SavedMessage): Bubble {
     stopped: item.status === "STOPPED",
   };
 }
+// 云端只保留公开卡片。重放时合并补查快照，不从已失效的路线推算新距离。
+function foldSupplements(messages: Bubble[]) {
+  return messages.map((m, i) => {
+    const q = messages[i - 1],
+      source = messages[i - 2];
+    if (
+      !q?.mine ||
+      q.text !== "补查上轮推荐的路线" ||
+      q.turnId !== m.turnId ||
+      m.mine ||
+      !source?.cards?.length ||
+      !m.cards?.length ||
+      source.cards.length !== m.cards.length
+    )
+      return m;
+    const same = m.cards.every(
+      (card, j) =>
+        card.kind === source.cards?.[j]?.kind &&
+        card.id === source.cards[j]?.id,
+    );
+    return same ? { ...m, cards: [] } : m;
+  });
+}
 export class Assistant {
   data = initialData();
   active = undefined as Session | undefined;
@@ -188,6 +225,7 @@ export class Assistant {
   subscription?: Subscription;
   attempts = 0;
   private pollOnly = false;
+  private supplement?: { id: string; source: string };
   generation = "";
   seq = 0;
   private readId = "";
@@ -344,15 +382,68 @@ export class Assistant {
         text,
       )?.[1];
     if (people) chips.set("people", people + "人");
-    if (budget) chips.set("budget", budget);
-    if (/不吃辣|不辣|不要辣/.test(text)) chips.set("mildOnly", "不辣");
-    else if (/能吃辣|可以辣/.test(text)) chips.delete("mildOnly");
+    const corrected =
+      /(?:不是\s*\d+(?:元|块)?[，, ]*(?:而?是|改为)|改为|改成)\s*(\d+)(?:元|块)/.exec(
+        text,
+      );
+    if (/不限预算|价格不限|不看价格/.test(text)) chips.delete("budget");
+    else if (corrected)
+      chips.set(
+        "budget",
+        (text.includes("人均") ? "人均" : "预算") + corrected[1] + "元",
+      );
+    else if (budget) chips.set("budget", budget);
+    if (/不能吃辣|吃不了辣|不吃辣|不辣|不要辣|免辣/.test(text))
+      chips.set("mildOnly", "不辣");
+    else if (/可以吃辣|辣也行|辣度不限/.test(text)) chips.delete("mildOnly");
     this.setData({
       chips: Array.from(chips, ([key, label]) => ({ key, label })),
     });
   }
+  private unread: "" | "有新结果" | "部分结果可查看" = "";
+  private backgroundDelay = 2000;
+  observeHiddenTurn() {
+    clearTimeout(this.pollTimer);
+    const s = this.active,
+      id = this.data.pendingTurn;
+    if (
+      !s ||
+      !id ||
+      !this.current(s) ||
+      this.visible ||
+      !assistantForeground() ||
+      !hasCapability(s, "turnProgress")
+    )
+      return;
+    if (Date.now() >= this.pollUntil) {
+      publishAssistantStatus("待同步");
+      return;
+    }
+    publishAssistantStatus("查询中");
+    this.pollTimer = setTimeout(() => {
+      if (
+        !assistantForeground() ||
+        this.visible ||
+        !this.current(s) ||
+        this.data.pendingTurn !== id
+      )
+        return;
+      if (this.cityCode !== cityStore.getState().selectedCity?.code) {
+        publishAssistantStatus("");
+        return;
+      }
+      this.backgroundDelay = Math.min(this.backgroundDelay * 2, 8000);
+      if (this.readId || this.creating || this.stopInFlight)
+        this.observeHiddenTurn();
+      else void this.requestTurn(s, id);
+    }, this.backgroundDelay);
+  }
   onShow() {
     this.visible = true;
+    clearTimeout(this.pollTimer);
+    this.backgroundDelay = 2000;
+    this.unread = "";
+    publishAssistantStatus("");
     if (!this.valid()) {
       this.dispose();
       return;
@@ -363,7 +454,7 @@ export class Assistant {
       void this.restore(id);
       return;
     }
-    if (this.data.pendingTurn && !this.data.busy) void this.resumeTurn();
+    if (this.data.pendingTurn && !this.subscription) void this.resumeTurn();
     if (this.data.currentAction && Date.now() >= this.actionDeadline)
       this.setData({ currentAction: "" });
   }
@@ -380,10 +471,13 @@ export class Assistant {
     this.disconnect();
     if (this.data.pendingTurn) this.setData({ busy: false });
     this.abort();
+    this.observeHiddenTurn();
   }
   dispose() {
     this.sessionEpoch++;
     this.onHide();
+    clearTimeout(this.pollTimer);
+    publishAssistantStatus("");
     clearTimeout(this.expiryTimer);
     this.channel?.close();
     this.active = undefined;
@@ -398,6 +492,10 @@ export class Assistant {
     this.token = "";
   }
   private reset() {
+    clearTimeout(this.compareTimer);
+    this.compareEpoch++;
+    this.supplement = undefined;
+    publishAssistantStatus("");
     this.sessionEpoch++;
     this.retryArchive = "";
     const s = this.active;
@@ -495,7 +593,7 @@ export class Assistant {
         title: c.title,
         city: cityName(c.cityCode),
         crossCity,
-        messages: page.items.map(fromHistory),
+        messages: foldSupplements(page.items.map(fromHistory)),
         more: this.before != null,
         staleHistory: !!c.activeTurnId,
         notice: c.activeTurnId ? "另一台设备正在回答，请稍后同步。" : notice,
@@ -529,7 +627,7 @@ export class Assistant {
       this.flush();
       this.before = page.nextBefore;
       this.setData({
-        messages: [...items, ...this.data.messages],
+        messages: foldSupplements([...items, ...this.data.messages]),
         more: this.before != null,
       });
       return items.length;
@@ -663,7 +761,83 @@ export class Assistant {
   private queued() {
     return this.next;
   }
-  async submit(text: string, id: string, spoken = false) {
+  private compareTimer?: ReturnType<typeof setTimeout>;
+  private compareEpoch = 0;
+  async compare(method: "POST" | "GET" | "DELETE" = "POST", attempt = 0) {
+    const s = this.active,
+      id = this.data.compareTarget;
+    if (
+      !s ||
+      !this.current(s) ||
+      !id ||
+      this.data.pendingTurn ||
+      this.data.crossCity ||
+      !hasCapability(s, "comparisonV1")
+    )
+      return;
+    const epoch = ++this.compareEpoch;
+    clearTimeout(this.compareTimer);
+    const valid = () =>
+      this.current(s) &&
+      this.data.compareTarget === id &&
+      this.compareEpoch === epoch;
+    this.setData({
+      comparing: true,
+      notice: "正在分别核对套餐价格和已知路线…",
+    });
+    try {
+      const result = await compareTask(s, id, method);
+      if (!valid() || result.turnId !== id) return;
+      if (result.status === "RUNNING" && attempt < 12) {
+        this.compareTimer = setTimeout(
+          () => void this.compare("GET", attempt + 1),
+          Math.min(3000, 500 + attempt * 400),
+        );
+        return;
+      }
+      this.setData({
+        comparing: false,
+        compareTarget: result.status === "RUNNING" ? id : "",
+        notice:
+          result.status === "CANCELLED"
+            ? "已停止比较。"
+            : result.status === "RUNNING"
+              ? "稍后可点击原按钮查看结果。"
+              : "",
+      });
+      if (result.status === "COMPLETED") {
+        this.put({
+          id: "compare-" + id,
+          turnId: id,
+          text: result.summaries.join("\n"),
+          badge: "套餐核验 · 仅供参考",
+        });
+        if (
+          !this.visible &&
+          this.cityCode === cityStore.getState().selectedCity?.code
+        )
+          publishAssistantStatus("有新结果");
+      }
+    } catch (e) {
+      if (valid()) this.setData({ comparing: false, notice: errorText(e) });
+    }
+  }
+  async supplementRoutes() {
+    const source = this.data.routeTarget;
+    if (
+      !source ||
+      !this.origin ||
+      !("originLabel" in this.origin) ||
+      !this.origin.originLabel ||
+      this.data.pendingTurn ||
+      this.data.currentAction ||
+      !this.active ||
+      !hasCapability(this.active, "routePatchV1")
+    )
+      return;
+    await this.submit("补查上轮推荐的路线", turnId(), false, source);
+  }
+  async submit(text: string, id: string, spoken = false, routeSource?: string) {
     const s = this.active;
     text = text.trim();
     if (
@@ -705,22 +879,35 @@ export class Assistant {
     this.seq = 0;
     this.generation = "";
     this.attempts = 0;
+    clearTimeout(this.compareTimer);
+    this.compareEpoch++;
     this.pollOnly = false;
+    this.supplement = routeSource ? { id, source: routeSource } : undefined;
     this.next = undefined;
     this.stopQueued = false;
+    startTiming(id);
     this.setData({
-      ...(!spoken ? { draft: "" } : {}),
+      ...(!spoken && !routeSource ? { draft: "" } : {}),
+      routeTarget: "",
+      compareTarget: "",
+      comparing: false,
       busy: true,
       notice: "",
       currentAction: "",
       canTrade: false,
       pendingTurn: id,
-      progress: "正在查找…",
+      progress: "正在理解你的问题…",
+      steps: [],
+      traceId: "",
+      question: "",
     });
-    startTiming(id);
     this.append({ id: "u" + id, text, mine: true, turnId: id });
-    this.extractChips(text);
-    if (hasCapability(s, "turnEventsV1") || hasCapability(s, "historyV1")) {
+    if (!routeSource) this.extractChips(text);
+    if (routeSource) options.routeSourceTurnId = routeSource;
+    else if (
+      hasCapability(s, "turnEventsV1") ||
+      hasCapability(s, "historyV1")
+    ) {
       if (this.source && this.ref)
         options.pageContext = { sourceType: this.source, sourceId: this.ref };
       if (this.remove.size) options.removedConditions = [...this.remove];
@@ -742,7 +929,7 @@ export class Assistant {
       await this.connect();
       return;
     }
-    this.remove.clear();
+    if (!routeSource) this.remove.clear();
     if (this.data.hasHistory && !this.conversation && this.cityCode) {
       this.creating = this.readId = id;
       try {
@@ -796,12 +983,50 @@ export class Assistant {
     const msg = this.data.messages[this.data.messages.length - 1];
     if (msg?.turnId === id) this.put({ ...msg, stopped: true });
   }
+  private patchRoutes(source: string, cards: RoutePatch[]) {
+    for (const block of this.data.messages) {
+      if (block.turnId !== source || !block.cards?.length) continue;
+      const patched = block.cards.map((old) => {
+        if (old.actionId || !["SHOP", "PRODUCT"].includes(old.kind)) return old;
+        const update = cards.find(
+          (v) =>
+            v.id === old.id && v.kind === old.kind && v.shopId === old.shopId,
+        );
+        if (!update) return old;
+        const {
+          longitude,
+          latitude,
+          routeMeters,
+          routeSeconds,
+          travelMode,
+          originLabel,
+        } = update;
+        return display({
+          ...old,
+          longitude,
+          latitude,
+          routeMeters,
+          routeSeconds,
+          travelMode,
+          originLabel,
+        });
+      });
+      this.put({ ...block, cards: patched }, true);
+    }
+    this.flush();
+  }
   private receive(id: string, e: TurnEvent) {
     markTiming(id, "首事件");
     if (e.type === "text") markTiming(id, "首段文字");
     if (e.type === "card") markTiming(id, "首张卡片");
     if (e.type === "done") markTiming(id, "流结束");
-    if (e.type === "text" || e.type === "card") {
+    if (e.type === "routePatch") {
+      if (
+        this.supplement?.id === id &&
+        this.supplement.source === e.payload.sourceTurnId
+      )
+        this.patchRoutes(e.payload.sourceTurnId, e.payload.patches);
+    } else if (e.type === "text" || e.type === "card") {
       const p = e.payload;
       const old = this.data.messages.find(
         (m) => m.turnId === id && m.blockId === p.blockId,
@@ -819,15 +1044,51 @@ export class Assistant {
       else if (!e.payload.card.kind.endsWith("_PREVIEW"))
         b.cards = [display({ ...e.payload.card, actionId: undefined })];
       if (b.text || b.cards?.length) this.put(b, !!old && e.type !== "card");
-    } else if (e.type === "stage")
+    } else if (e.type === "stage") {
+      const progress = progressText({ stage: e.payload.stage } as Reply);
+      const steps = this.data.steps;
       this.setData({
-        progress: progressText({ stage: e.payload.stage } as Reply),
+        progress,
+        steps:
+          steps[steps.length - 1] === progress
+            ? steps
+            : [...steps, progress].slice(-6),
       });
-    else if (e.type === "warning")
+    } else if (e.type === "warning")
       this.setData({ notice: warnings([e.payload.text]).join("") });
     else if (e.type === "followUps")
       this.setData({ quick: followUps(e.payload.items) });
-    else this.revision(e.payload);
+    else {
+      this.revision(e.payload);
+      if (
+        e.type === "done" &&
+        this.active &&
+        hasCapability(this.active, "turnEventsV2") &&
+        e.payload.filters
+      ) {
+        const chips = Object.entries(e.payload.filters)
+          .filter(
+            ([key, label]) =>
+              [
+                "people",
+                "budget",
+                "mildOnly",
+                "keyword",
+                "noCilantro",
+              ].includes(key) &&
+              !this.remove.has(key) &&
+              typeof label === "string",
+          )
+          .map(([key, label]) => ({ key, label: label.slice(0, 20) }));
+        this.setData({
+          chips,
+          question: e.payload.question || "",
+          traceId: /^[a-f0-9]{8}-[a-f0-9]{4}$/.test(e.payload.traceId || "")
+            ? e.payload.traceId || ""
+            : "",
+        });
+      }
+    }
     this.seq = e.seq;
   }
   private stream(s: Session, id: string) {
@@ -924,6 +1185,7 @@ export class Assistant {
     if (this.readId === id || !this.current(s) || this.data.pendingTurn !== id)
       return;
     this.readId = id;
+    let awaitingReplay = false;
     try {
       const r =
         text !== undefined
@@ -984,6 +1246,28 @@ export class Assistant {
         r.contextVersion <= s.contextVersion
       )
         throw new Error("会话状态已变化，请重新连接。");
+      // 终态查询没有 V2 的反馈编号、澄清槽和筛选标签。收起时只提醒，
+      // 展开后从原游标续读 done，避免先拼一份结果再重复追加卡片。
+      if (
+        r.status === "COMPLETED" &&
+        r.generation &&
+        (r.seq || 0) > this.seq &&
+        !this.pollOnly &&
+        hasCapability(s, "turnEventsV1") &&
+        hasCapability(s, "turnEventsV2")
+      ) {
+        this.generation = r.generation;
+        if (this.visible) this.stream(s, id);
+        else {
+          awaitingReplay = true;
+          clearTimeout(this.pollTimer);
+          if (this.cityCode === cityStore.getState().selectedCity?.code)
+            publishAssistantStatus(
+              r.warnings?.length ? "部分结果可查看" : "有新结果",
+            );
+        }
+        return;
+      }
       this.completeTurn(s, id, r);
     } catch (e) {
       if (
@@ -1043,11 +1327,20 @@ export class Assistant {
       }
     } finally {
       if (this.readId === id) this.readId = "";
+      if (!this.visible && this.current(s)) {
+        if (this.data.pendingTurn === id && !awaitingReplay)
+          this.observeHiddenTurn();
+        else if (!this.data.pendingTurn) publishAssistantStatus(this.unread);
+      }
     }
   }
   poll(s: Session, id: string, delay?: number) {
     clearTimeout(this.pollTimer);
-    if (!this.visible || Date.now() >= this.pollUntil) {
+    if (!this.visible) {
+      this.observeHiddenTurn();
+      return;
+    }
+    if (Date.now() >= this.pollUntil) {
       this.setData({
         busy: false,
         progress: "",
@@ -1083,12 +1376,22 @@ export class Assistant {
     else await this.requestTurn(s, id);
   }
   completeTurn(s: Session, id: string, r: Reply) {
+    if (
+      !this.visible &&
+      this.cityCode === cityStore.getState().selectedCity?.code
+    )
+      this.unread = r.warnings?.length ? "部分结果可查看" : "有新结果";
     finishTiming(id, r.mode);
     this.disconnect();
     s.contextVersion = r.contextVersion;
     // 服务端保留本次会话的起点。重复提交起点会重置已有的步行和驾车条件。
     this.origin = undefined;
+    const supplement = this.supplement?.id === id ? this.supplement : undefined;
+    this.supplement = undefined;
     const cards = r.cards.map(display);
+    if (supplement && r.status === "COMPLETED" && r.mode === "AI") {
+      this.patchRoutes(supplement.source, cards);
+    }
     // “确认下单”仅提示点击，只有服务端明确保留同一提议时才沿用其原始有效期。
     const retained =
       !r.cards.length &&
@@ -1120,13 +1423,31 @@ export class Assistant {
     if (r.caption?.includes("合计预算")) quick = ["合计", "人均"];
     if (replies.length) quick = replies;
     if (active)
-      quick = active.kind === "ORDER_PREVIEW" ? ["改成两份", "算了"] : ["算了"];
+      quick = active.kind === "ORDER_PREVIEW" ? ["修改份数", "算了"] : ["算了"];
     this.setData({
       busy: false,
       progress: "",
       pendingTurn: "",
       canTrade,
       quick,
+      compareTarget:
+        hasCapability(s, "comparisonV1") &&
+        r.status === "COMPLETED" &&
+        r.mode === "AI" &&
+        cards.length >= 2 &&
+        cards.every((card) => card.kind === "PRODUCT" && !card.actionId)
+          ? id
+          : "",
+      routeTarget:
+        !supplement &&
+        hasCapability(s, "routePatchV1") &&
+        r.status === "COMPLETED" &&
+        r.mode === "AI" &&
+        !active &&
+        cards.length &&
+        cards.every((v) => !v.actionId && ["SHOP", "PRODUCT"].includes(v.kind))
+          ? id
+          : "",
       currentAction: active?.actionId || "",
       mode: modeLabel(r.mode),
       notice: "",
@@ -1151,8 +1472,17 @@ export class Assistant {
     const shown = this.data.messages.filter(
       (m) => m.turnId === id && m.blockId,
     );
+    const badge = active
+      ? active.kind === "ORDER_PREVIEW"
+        ? "核价完成 · 待确认"
+        : "取消订单 · 待确认"
+      : this.data.question === "QUANTITY"
+        ? "等待填写份数"
+        : this.data.question === "OBJECT"
+          ? "等待选择"
+          : modeLabel(r.mode);
     const details = {
-      badge: modeLabel(r.mode),
+      badge,
       evidence: r.evidence || [],
       warnings: warnings(r.warnings),
       followUp: question && question.index > 0 ? question[1] : "",
@@ -1179,7 +1509,7 @@ export class Assistant {
         );
       }
       const extra = cards.filter((c) => !matched.has(c.kind + ":" + c.id));
-      if (extra.length)
+      if (!supplement && extra.length)
         this.append({ id: "a" + id, turnId: id, text: "", cards: extra });
       this.flush();
     } else
@@ -1190,8 +1520,8 @@ export class Assistant {
           question && question.index > 0
             ? r.caption.slice(0, question.index).trim()
             : r.caption,
-        cards,
-        badge: modeLabel(r.mode),
+        cards: supplement ? [] : cards,
+        badge,
         evidence: r.evidence || [],
         warnings: warnings(r.warnings),
         followUp: question && question.index > 0 ? question[1] : "",
@@ -1229,9 +1559,19 @@ export class Assistant {
       });
       return;
     }
+    const selected = this.active;
+    const epoch = this.sessionEpoch;
     wx.chooseLocation({
       success: (l) => {
-        if (this.destroyed || this.token !== session.getToken()) return;
+        if (
+          this.destroyed ||
+          this.token !== session.getToken() ||
+          epoch !== this.sessionEpoch ||
+          selected !== this.active ||
+          this.data.pendingTurn ||
+          this.data.crossCity
+        )
+          return;
         this.origin = {
           originLatitude: l.latitude,
           originLongitude: l.longitude,
@@ -1240,7 +1580,9 @@ export class Assistant {
         this.setData({
           originLabel: this.origin.originLabel,
           currentAction: "",
-          notice: "已选择路线起点，发送问题时将附上该位置。",
+          notice: this.data.routeTarget
+            ? "已选择起点。点击「补查路线」可更新上轮推荐。"
+            : "已选择路线起点，发送问题时将附上该位置。",
         });
       },
       fail: (e) => {
@@ -1409,6 +1751,11 @@ export class Assistant {
   }
 }
 let controller: Assistant | undefined;
+onAssistantVisibility((foreground) => {
+  if (!controller || controller.visible) return;
+  if (foreground) controller.observeHiddenTurn();
+  else clearTimeout(controller.pollTimer);
+});
 onAssistantReset(() => {
   controller?.dispose();
   controller = undefined;

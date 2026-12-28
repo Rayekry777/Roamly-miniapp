@@ -164,10 +164,11 @@ describe("跨页面助手的真实宿主", () => {
 });
 
 it("只拖把手改变面板高度，键盘抬起与翻看旧消息不会重发提问或强制滚底", async () => {
+  let windowHeight = 800;
   const keyboard = { callback: (_: { height: number }) => {} };
   vi.stubGlobal("wx", {
     ...wx,
-    getWindowInfo: () => ({ windowHeight: 800 }),
+    getWindowInfo: () => ({ windowHeight, windowWidth: 375 }),
     onKeyboardHeightChange: (fn: any) => {
       keyboard.callback = fn;
     },
@@ -198,8 +199,20 @@ it("只拖把手改变面板高度，键盘抬起与翻看旧消息不会重发�
   expect(el.data.dragHeight).toBe(550);
   el.drag(touch(250));
   expect(el.data.full).toBe(true);
+  el.tapGrip();
+  expect(el.data.full).toBe(true);
+  el.startDrag(touch(42));
+  el.track(touch(500));
+  expect(el.data.dragHeight).toBeGreaterThan(0);
   keyboard.callback({ height: 270 });
   expect(el.data.keyboard).toBe(270);
+  expect(el.data.dragHeight).toBe(0);
+  expect(el.data.covered).toBe(270);
+  windowHeight = 530;
+  el.pageLifetimes.resize.call(el);
+  expect(el.data.covered).toBe(0);
+  expect(el.data.height).toBe(530);
+  windowHeight = 800;
   el.startDrag(touch(80));
   el.drag(touch(340));
   expect(el.data.full).toBe(true);
@@ -242,4 +255,65 @@ it("返回留在页面栈内的旧半屏时不携带上一账号的订单编号"
   expect(el.data.ready).toBe(false);
   expect(el.data.messages).toEqual([]);
   expect(requests).toEqual(["/sessions"]);
+});
+
+it("首页登录返回保留首选门店，关闭动画完成才恢复底栏", async () => {
+  token = "";
+  await import("../miniprogram/components/voice-entry/index");
+  Object.assign(component.data, { type: "", target: "", disabled: false });
+  component.openSheet("SHOP", "11", "原来选的店");
+  component.openSheet("SHOP", "23", "换批后的店");
+  expect(component.data.opened).toBe(false);
+  token = "user";
+  component.pageLifetimes.show.call(component);
+  expect(component.data).toMatchObject({
+    openedTarget: "11",
+    openedTitle: "原来选的店",
+    showSheet: true,
+  });
+  expect(component.triggerEvent).toHaveBeenCalledWith("visibility", {
+    visible: true,
+  });
+  component.close();
+  expect(component.triggerEvent).not.toHaveBeenCalledWith("visibility", {
+    visible: false,
+  });
+  component.removed();
+  expect(component.triggerEvent).toHaveBeenCalledWith("visibility", {
+    visible: false,
+  });
+  expect(component.data.opened).toBe(false);
+});
+
+it("首页和城市选择器共用底栏显隐逻辑，切回普通页面恢复", async () => {
+  const { syncTabBar } = await import("../miniprogram/utils/navigation");
+  const setData = vi.fn();
+  const host = { route: "pages/home/index", getTabBar: () => ({ setData }) };
+  syncTabBar(host as any, true);
+  syncTabBar(host as any);
+  expect(setData.mock.calls).toEqual([
+    [{ value: "/pages/home/index", overlayVisible: true }],
+    [{ value: "/pages/home/index", overlayVisible: false }],
+  ]);
+  const home = readFileSync("miniprogram/pages/home/index.wxml", "utf8");
+  expect(home.match(/<voice-entry/g)).toHaveLength(1);
+  expect(home).toContain('bind:visibility="onAssistantVisibility"');
+  expect(
+    readFileSync("miniprogram/custom-tab-bar/index.wxml", "utf8"),
+  ).toContain('wx:if="{{!overlayVisible}}"');
+});
+
+it("拖动接近刘海时立即预留顶部和胶囊，窄屏半屏仍可用", async () => {
+  const { panelGeometry } =
+    await import("../miniprogram/components/assistant-panel/geometry");
+  const rest = panelGeometry(667, 375, 46, 104, 78, 0, false);
+  expect(rest.height).toBe(367);
+  expect(rest.inset).toBe(0);
+  expect(rest.capsule).toBe(12);
+  const drag = panelGeometry(667, 375, 46, 104, 78, 0, false, 654);
+  expect(drag.inset).toBe(33);
+  expect(drag.capsule).toBe(104);
+  const small = panelGeometry(568, 320, 32, 100, 64, 0, false);
+  expect(small.height).toBeGreaterThanOrEqual(310);
+  expect(panelGeometry(568, 320, 32, 100, 64, 300, true).compact).toBe(true);
 });

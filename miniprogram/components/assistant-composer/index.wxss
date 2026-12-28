@@ -72,6 +72,8 @@
 }
 
 .hold {
+  min-width: 0;
+  text-align: center;
   height: 80rpx;
   flex: 1;
   font-size: 30rpx;
@@ -94,4 +96,10 @@
   overflow-y: auto;
   font-size: 26rpx;
   color: #594f50;
+}
+
+@media (height <= 600px) {
+  .field {
+    max-height: 104rpx;
+  }
 }

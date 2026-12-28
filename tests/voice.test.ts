@@ -4,9 +4,9 @@ import {
   destination,
   needsSessionSync,
   type Card,
-} from "../miniprogram/package-ai/services/assistant";
-import { AudioChannel } from "../miniprogram/package-ai/services/audio";
-import { wav } from "../miniprogram/package-ai/utils/pcm";
+} from "../miniprogram/services/assistant";
+import { AudioChannel } from "../miniprogram/services/assistant-audio";
+import { wav } from "../miniprogram/services/assistant-pcm";
 import { ApiError } from "../miniprogram/utils/request";
 
 describe("语音助手", () => {

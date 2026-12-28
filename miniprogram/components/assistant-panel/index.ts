@@ -5,10 +5,17 @@ import {
 } from "../../store/assistant";
 import { session } from "../../utils/session";
 import { turnId } from "../../services/assistant";
+import { markTiming, timings } from "../../store/turn-metrics";
+import { panelGeometry } from "./geometry";
+
 type Binding = {
   bot: Assistant;
   sink: NonNullable<Assistant["host"]>;
-  dragY: number;
+  dragY?: number;
+  suppressTap: boolean;
+  width: number;
+  baseHeight: number;
+  measuring: boolean;
   dragStart: number;
   viewport: number;
   draggedAt: number;
@@ -35,19 +42,22 @@ Component({
   data: {
     ...initialData(),
     full: false,
+    details: false,
     dragHeight: 0,
     keyboard: 0,
+    height: 0,
+    status: 0,
+    right: 0,
+    capsuleBottom: 0,
+    covered: 0,
+    half: 0,
+    compact: false,
     inset: 0,
     capsule: 0,
     unread: false,
   },
   lifetimes: {
     attached() {
-      const bounds = wx.getMenuButtonBoundingClientRect?.();
-      this.setData({
-        inset: bounds?.top || 32,
-        capsule: bounds?.width ? bounds.width + 18 : 100,
-      });
       this.attach();
     },
     detached() {
@@ -59,11 +69,20 @@ Component({
     show() {
       this.attach();
     },
+    resize() {
+      this.layout(this.data.keyboard);
+    },
     hide() {
       this.detach();
     },
   },
   methods: {
+    timingSample() {
+      return timings();
+    },
+    toggleSteps() {
+      this.setData({ details: !this.data.details });
+    },
     attach() {
       const token = session.getToken();
       const owner = owners.get(this);
@@ -79,11 +98,7 @@ Component({
       owners.set(this, token);
       const bot = getAssistant();
       const keyboard = ({ height }: { height: number }) => {
-        if (!bindings.has(this)) return;
-        this.setData({ keyboard: Math.max(0, height) }, () => {
-          this.measure();
-          if (state.follow && bot.data.messages.length) this.bottom();
-        });
+        if (bindings.get(this) === state) this.layout(Math.max(0, height));
       };
       const state: Binding = {
         network: (res) => {
@@ -97,7 +112,10 @@ Component({
             void bot.resumeTurn();
         },
         bot,
-        dragY: 0,
+        suppressTap: false,
+        width: 0,
+        baseHeight: 0,
+        measuring: false,
         dragStart: 0,
         viewport: 0,
         draggedAt: 0,
@@ -106,15 +124,56 @@ Component({
         height: 0,
         keyboard,
         sink: (patch, scroll) => {
-          if (!bindings.has(this)) return;
-          this.setData(patch, () => {
-            if (!scroll || !bindings.has(this)) return;
-            if (state.follow) this.bottom();
-            else if (!this.data.unread) this.setData({ unread: true });
+          if (bindings.get(this) !== state) return;
+          const resized =
+            [
+              "chips",
+              "pageLabel",
+              "quick",
+              "notice",
+              "crossCity",
+              "checking",
+              "pendingTurn",
+              "staleHistory",
+              "transcript",
+              "messages",
+            ].some((key) => key in patch) ||
+            ("draft" in patch &&
+              Boolean(patch.draft) !== Boolean(this.data.draft));
+          const rendering = bot.data.pendingTurn;
+          // 分块流通常只更新 messages[n]，完整列表仅用于历史恢复。
+          const updates = Object.keys(patch).flatMap((key) => {
+            const index = /^messages\[(\d+)\]$/.exec(key);
+            const item = index && bot.data.messages[Number(index[1])];
+            return item ? [item] : [];
           });
+          const replacing =
+            !!this.data.currentAction && patch.currentAction === "";
+          this.setData(
+            { ...patch, ...(patch.pendingTurn ? { details: false } : {}) },
+            () => {
+              if (bindings.get(this) !== state) return;
+              if (rendering && patch.pendingTurn)
+                markTiming(rendering, "发送反馈渲染");
+              if (rendering && replacing) markTiming(rendering, "旧卡禁用渲染");
+              for (const message of updates) {
+                if (!message.turnId || message.mine || message.stopped)
+                  continue;
+                if (message.text) markTiming(message.turnId, "正文渲染");
+                if (message.cards?.length)
+                  markTiming(message.turnId, "业务卡渲染");
+              }
+              if (resized) this.measure();
+              if (!scroll) return;
+              if (state.follow) this.bottom();
+              else if (!this.data.unread)
+                this.setData({ unread: true }, () => this.measure());
+            },
+          );
         },
       };
       bindings.set(this, state);
+      this.layout(0);
       wx.onKeyboardHeightChange?.(keyboard);
       wx.onNetworkStatusChange?.(state.network);
       bot.attach(
@@ -126,18 +185,69 @@ Component({
         },
         () => this.triggerEvent("order"),
       );
-      this.measure();
+    },
+    layout(keyboard: number, expanded?: boolean) {
+      const full = expanded ?? this.data.full;
+      const b = bindings.get(this);
+      if (!b) return;
+      const win = wx.getWindowInfo?.();
+      const viewport = win?.windowHeight || 667;
+      const width = win?.windowWidth || 375;
+      // resize 和键盘事件在不同设备上可能先后到达，保留同屏宽的未压缩高度。
+      if (!b.baseHeight || b.width !== width || viewport > b.baseHeight)
+        b.baseHeight = viewport;
+      b.width = width;
+      b.viewport = viewport;
+      b.dragY = undefined;
+      const covered = Math.min(
+        viewport,
+        Math.max(0, keyboard - Math.max(0, b.baseHeight - viewport)),
+      );
+      const bounds = wx.getMenuButtonBoundingClientRect?.();
+      const status = bounds?.top || win?.statusBarHeight || 32;
+      const right = bounds?.left ? width - bounds.left + 8 : 100;
+      const bottom = bounds?.bottom || status + 32;
+      const next = panelGeometry(
+        viewport,
+        width,
+        status,
+        right,
+        bottom,
+        covered,
+        !this.data.sheet || full || !!keyboard,
+      );
+      this.setData(
+        {
+          ...next,
+          status,
+          right,
+          capsuleBottom: bottom,
+          keyboard,
+          covered,
+          full,
+          dragHeight: 0,
+        },
+        () => {
+          if (bindings.get(this) !== b) return;
+          this.measure();
+          if (b.follow && b.bot.data.messages.length) this.bottom();
+        },
+      );
     },
     measure() {
-      wx.nextTick(() =>
+      const b = bindings.get(this);
+      if (!b || b.measuring) return;
+      b.measuring = true;
+      wx.nextTick(() => {
+        if (bindings.get(this) !== b) return;
         this.createSelectorQuery()
           .select(".history")
           .boundingClientRect((r) => {
-            const b = bindings.get(this);
-            if (b && r) b.height = r.height;
+            b.measuring = false;
+            if (bindings.get(this) === b && r) b.height = r.height;
           })
-          .exec(),
-      );
+          .exec();
+      });
     },
     detach() {
       const b = bindings.get(this);
@@ -166,46 +276,70 @@ Component({
         wx.hideKeyboard?.();
         return;
       }
-      this.setData({ full: !this.data.full }, () => this.measure());
+      this.layout(0, !this.data.full);
+    },
+    tapGrip() {
+      const b = bindings.get(this);
+      if (!b || b.suppressTap) return;
+      this.expand();
     },
     startDrag(e: WechatMiniprogram.TouchEvent) {
       const b = bindings.get(this);
-      if (!b || this.data.keyboard) return;
-      b.dragY = e.touches[0]?.clientY || 0;
-      b.viewport = wx.getWindowInfo?.().windowHeight || 0;
-      b.dragStart = b.viewport * (this.data.full ? 1 : 0.55);
+      if (!b) return;
+      b.suppressTap = false;
+      if (this.data.keyboard || e.touches.length !== 1) return;
+      b.dragY = e.touches[0]?.clientY;
+      b.dragStart = this.data.height;
       b.draggedAt = 0;
     },
     track(e: WechatMiniprogram.TouchEvent) {
       const b = bindings.get(this);
-      if (!b?.viewport || this.data.keyboard || Date.now() - b.draggedAt < 24)
-        return;
+      if (!b || b.dragY === undefined || this.data.keyboard) return;
       const y = e.touches[0]?.clientY;
-      if (!y || Math.abs(b.dragY - y) < 6) return;
+      if (y === undefined || Math.abs(b.dragY - y) < 6) return;
+      b.suppressTap = true;
+      if (Date.now() - b.draggedAt < 24) return;
       b.draggedAt = Date.now();
-      this.setData({
-        dragHeight: Math.round(
-          Math.min(
-            b.viewport,
-            Math.max(b.viewport * 0.33, b.dragStart + b.dragY - y),
-          ),
-        ),
-      });
+      // 下拉只保留小幅位移，禁止把输入区挤出面板。
+      const min = Math.max(
+        this.data.half - 44,
+        Math.min(this.data.half, b.width * 0.76),
+      );
+      const dragHeight = Math.round(
+        Math.min(b.viewport, Math.max(min, b.dragStart + b.dragY - y)),
+      );
+      if (this.data.dragHeight === dragHeight) return;
+      const { height, inset, capsule, compact } = panelGeometry(
+        b.viewport,
+        b.width,
+        this.data.status,
+        this.data.right,
+        this.data.capsuleBottom,
+        0,
+        this.data.full,
+        dragHeight,
+      );
+      this.setData({ height, dragHeight, inset, capsule, compact });
     },
     resetDrag() {
-      this.setData({ dragHeight: 0 });
+      const b = bindings.get(this);
+      if (!b) return;
+      b.suppressTap = true;
+      this.layout(this.data.keyboard);
     },
     drag(e: WechatMiniprogram.TouchEvent) {
       const b = bindings.get(this);
-      if (!b || this.data.keyboard) return;
+      if (!b || b.dragY === undefined || this.data.keyboard) return;
       const distance = (e.changedTouches[0]?.clientY ?? b.dragY) - b.dragY;
-      this.resetDrag();
-      if (distance > 56) {
-        if (this.data.full) this.expand();
-        else this.close();
-      } else if (distance < -42 && !this.data.full) this.expand();
+      b.dragY = undefined;
+      if (!b.suppressTap && Math.abs(distance) < 6) return;
+      b.suppressTap = true;
+      if (distance > 56 && !this.data.full) {
+        this.close();
+        return;
+      }
+      this.layout(0, distance > 56 ? false : distance < -42 || this.data.full);
     },
-
     bottom() {
       const b = bindings.get(this);
       if (!b) return;
@@ -225,7 +359,7 @@ Component({
       }>,
     ) {
       const b = bindings.get(this);
-      if (!b) return;
+      if (!b || b.dragY !== undefined) return;
       const { scrollTop, scrollHeight } = e.detail;
       if (scrollTop < b.scrollY - 2) b.follow = false;
       if (b.height && scrollHeight - scrollTop - b.height < 60) {
@@ -272,6 +406,9 @@ Component({
         case "abort":
           b.bot.abort();
           break;
+        case "resize":
+          this.measure();
+          break;
         case "draft":
           b.bot.setData({ draft: text || "" });
           break;
@@ -297,7 +434,34 @@ Component({
       const b = bindings.get(this);
       if (!b) return;
       b.follow = true;
-      void b.bot.submit(String(e.currentTarget.dataset.text), turnId());
+      const text = String(e.currentTarget.dataset.text);
+      if (text === "修改份数") {
+        const action = b.bot.data.currentAction;
+        if (!action || b.bot.data.busy) return;
+        wx.showModal({
+          title: "修改购买份数",
+          editable: true,
+          placeholderText: "输入 1 至 99，实际以库存和限购为准",
+          confirmText: "重新核价",
+          success: (res) => {
+            if (
+              !res.confirm ||
+              bindings.get(this) !== b ||
+              b.bot.data.currentAction !== action ||
+              b.bot.data.busy
+            )
+              return;
+            const count = (res.content || "").trim();
+            if (!/^[1-9][0-9]?$/.test(count)) {
+              wx.showToast({ title: "请输入 1 至 99 的整数", icon: "none" });
+              return;
+            }
+            void b.bot.submit("改成" + count + "份", turnId());
+          },
+        });
+        return;
+      }
+      void b.bot.submit(text, turnId());
     },
     command(e: WechatMiniprogram.TouchEvent) {
       const bot = bindings.get(this)?.bot;
@@ -311,6 +475,12 @@ Component({
           break;
         case "memory":
           bot.memory();
+          break;
+        case "compare":
+          void bot.compare(bot.data.comparing ? "DELETE" : "POST");
+          break;
+        case "routes":
+          void bot.supplementRoutes();
           break;
         case "origin":
           bot.selectOrigin();
@@ -342,7 +512,12 @@ Component({
               content: "将结束当前回答，清空输入草稿并关闭待确认卡。",
               confirmText: "新建",
               success: (res) => {
-                if (res.confirm && bot.valid()) bot.fresh();
+                if (
+                  res.confirm &&
+                  bot.valid() &&
+                  bindings.get(this)?.bot === bot
+                )
+                  bot.fresh();
               },
             });
           else bot.fresh();

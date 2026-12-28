@@ -9,6 +9,7 @@ const routes = [
 
 Component({
   data: {
+    overlayVisible: false,
     value: "/pages/home/index",
     items: [
       { value: routes[0], label: "首页", icon: "home" },

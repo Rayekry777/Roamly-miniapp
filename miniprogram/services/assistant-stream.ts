@@ -3,11 +3,27 @@ import { getEnvironment } from "../config/env";
 import { session } from "../utils/session";
 import type { Card, Reply } from "./assistant";
 
+export type RoutePatch = Pick<
+  Card,
+  | "kind"
+  | "id"
+  | "shopId"
+  | "longitude"
+  | "latitude"
+  | "routeMeters"
+  | "routeSeconds"
+  | "travelMode"
+  | "originLabel"
+>;
 type Block = { blockId: string; ordinal: number };
 export type TurnEvent = { turnId: string; generation: string; seq: number } & (
   | { type: "stage"; payload: { stage: Reply["stage"] } }
   | { type: "text"; payload: Block & { text: string } }
   | { type: "card"; payload: Block & { card: Card } }
+  | {
+      type: "routePatch";
+      payload: { sourceTurnId: string; patches: RoutePatch[] };
+    }
   | { type: "warning"; payload: { text: string } }
   | { type: "followUps"; payload: { items: string[] } }
   | { type: "done" | "failed" | "cancelled"; payload: Partial<Reply> }
@@ -69,6 +85,7 @@ export class TurnDecoder {
         "text",
         "card",
         "warning",
+        "routePatch",
         "followUps",
         "done",
         "failed",
@@ -76,6 +93,16 @@ export class TurnDecoder {
       ].includes(event.type)
     )
       throw Error("无法识别的片段");
+    if (event.type === "routePatch") {
+      const { sourceTurnId, patches } = event.payload;
+      if (
+        !/^[A-Za-z0-9_-]{1,64}$/.test(sourceTurnId) ||
+        !Array.isArray(patches) ||
+        patches.length > 20 ||
+        patches.some((p) => !p?.id || !["SHOP", "PRODUCT"].includes(p.kind))
+      )
+        throw Error("路线补查信息无效");
+    }
     if (event.type === "card" || event.type === "text") {
       if (!event.payload.blockId || !Number.isInteger(event.payload.ordinal))
         throw Error("内容编号缺失");

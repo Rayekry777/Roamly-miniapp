@@ -25,6 +25,9 @@ export const capabilities = [
   "turnEventsV1",
   "interruptV1",
   "historyV1",
+  "routePatchV1",
+  "comparisonV1",
+  "turnEventsV2",
 ] as const;
 type Capability = (typeof capabilities)[number];
 export type Mode = "AI" | "BASIC";
@@ -79,6 +82,9 @@ export interface Card {
   servingTemperature?: string;
 }
 export interface Reply {
+  traceId?: string;
+  filters?: Record<string, string>;
+  question?: "QUANTITY" | "OBJECT";
   generation?: string;
   seq?: number;
   conversationId?: string;
@@ -129,6 +135,7 @@ export function openSession(
   });
 }
 export type TurnOptions = {
+  routeSourceTurnId?: string;
   conversationId?: string;
   expectedRevision?: number;
   supersedesTurnId?: string;
@@ -150,6 +157,23 @@ export const ask = (
     ...options,
     ...(hasCapability(s, "evidenceCards") ? origin : undefined),
   });
+export function compareTask(
+  s: Session,
+  id: string,
+  method: "POST" | "GET" | "DELETE",
+) {
+  return call<{
+    turnId: string;
+    status: "RUNNING" | "COMPLETED" | "CANCELLED";
+    summaries: string[];
+  }>(
+    "/sessions/" +
+      encodeURIComponent(s.sessionId) +
+      "/comparisons/" +
+      encodeURIComponent(id),
+    method,
+  );
+}
 export const lookupTurn = (s: Session, id: string) =>
   call<Reply>(
     "/sessions/" +

@@ -54,6 +54,7 @@
 }
 
 .brand {
+  min-width: 0;
   gap: 12rpx;
   flex: 1;
   font-weight: 750;
@@ -61,7 +62,14 @@
   font-size: 36rpx;
 }
 
+.brand text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .mark {
+  flex: none;
   background: #ff5f57;
   gap: 3rpx;
   border-radius: 50%;
@@ -235,11 +243,37 @@
   background: #ff5f57;
 }
 
+.process {
+  margin: 12rpx 0;
+}
+
+.expand {
+  color: #a43c38;
+  font-size: 23rpx;
+  margin-left: auto;
+}
+
+.timeline {
+  border-left: 3rpx solid #f4cbc6;
+  margin: 12rpx 38rpx;
+  padding-left: 24rpx;
+  line-height: 1.8;
+  color: #746765;
+  font-size: 24rpx;
+}
+
+.question {
+  padding: 8rpx 24rpx;
+  font-size: 23rpx;
+  color: #9b3933;
+}
+
 .spacer {
   height: 24rpx;
 }
 
 .jump {
+  flex-shrink: 0;
   align-self: center;
   padding: 14rpx 28rpx;
   font-size: 24rpx;
@@ -279,6 +313,9 @@
 }
 
 .chip {
+  box-sizing: border-box;
+  max-width: 88%;
+  overflow: hidden;
   padding: 0 22rpx;
   min-height: 60rpx;
   background: #f5f5f6;
@@ -292,6 +329,7 @@
 }
 
 .active text {
+  white-space: nowrap;
   overflow: hidden;
   max-width: 370rpx;
   text-overflow: ellipsis;
@@ -315,4 +353,57 @@
   .grip {
     height: 35rpx;
   }
+}
+
+.notice {
+  max-height: 88rpx;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  flex-wrap: wrap;
+}
+
+.actions .option {
+  padding: 16rpx 18rpx;
+  margin: 10rpx 6rpx;
+}
+
+.compact .fine,
+.editing .overline {
+  display: none;
+}
+
+.compact .grip {
+  height: 36rpx;
+}
+
+.compact .tool {
+  min-height: 58rpx;
+}
+
+.compact .dock {
+  padding-top: 8rpx;
+}
+
+.compact .info {
+  font-size: 24rpx;
+}
+
+.editing .intro {
+  padding-top: 8rpx;
+}
+
+.editing .heading {
+  margin-top: 8rpx;
+  font-size: 36rpx;
+}
+
+.editing .subtitle {
+  margin-bottom: 12rpx;
+}
+
+.compact .notice {
+  max-height: 48rpx;
 }

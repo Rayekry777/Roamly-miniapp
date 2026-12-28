@@ -1,5 +1,5 @@
 <app-navbar title="" back />
-<voice-entry wx:if="{{product.id}}" type="PRODUCT" target="{{product.id}}" context-title="{{product.title}}" hint="了解套餐与下单" />
+<voice-entry wx:if="{{product.id}}" type="PRODUCT" disabled="{{confirmOpen}}" target="{{product.id}}" context-title="{{product.title}}" hint="了解套餐与下单" />
 
 <view class="page product-page page-enter">
   <view wx:if="{{loading}}" class="module-state roamly-panel"><t-loading size="42rpx" /> 正在加载团购商品</view>

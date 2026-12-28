@@ -20,7 +20,7 @@ export function finishTiming(id: string, mode?: string) {
   markTiming(id, "确认结果");
   latest =
     mode === "AI"
-      ? "AI 推荐"
+      ? "AI 助手"
       : mode === "BASIC"
         ? "基础查询 · AI 未参与本次回答"
         : "状态未知";

@@ -174,6 +174,193 @@ async function start() {
   return { bot, sink };
 }
 describe("一份会话的渐进呈现与多端同步", () => {
+  it("V2 阶段去重，纠正预算与忌口，澄清和反馈编号不产生确认权限", async () => {
+    const bot = new Assistant();
+    bot.visible = true;
+    bot.host = vi.fn();
+    reply(
+      { ...opened, capabilities: [...opened.capabilities!, "turnEventsV2"] },
+      { ...history },
+      running,
+    );
+    await bot.connect();
+    await bot.submit("不能吃辣，预算不是100元，是150元", "t");
+    expect(bot.data.chips.map((c) => c.label)).toEqual(["预算150元", "不辣"]);
+    reply({
+      ...completed,
+      caption: "要几份？",
+      cards: [],
+      followUps: ["1份", "2份"],
+    });
+    streams[0]!.chunk(
+      frame(1, "stage", { stage: "PLANNING" }) +
+        frame(2, "stage", { stage: "PLANNING" }) +
+        frame(3, "stage", { stage: "SEARCH" }) +
+        frame(4, "done", {
+          filters: {
+            budget: "合计150元",
+            mildOnly: "不辣",
+            keyword: "甜品",
+            noCilantro: "不要香菜",
+            bogus: "忽略",
+          },
+          question: "QUANTITY",
+          traceId: "ccd04f36-a52c",
+        }),
+    );
+    await vi.advanceTimersByTimeAsync(100);
+    expect(bot.data.steps).toHaveLength(2);
+    expect(bot.data.chips.map((c) => c.label)).toEqual([
+      "合计150元",
+      "不辣",
+      "甜品",
+      "不要香菜",
+    ]);
+    expect(bot.data.question).toBe("QUANTITY");
+    expect(bot.data.traceId).toBe("ccd04f36-a52c");
+    expect(bot.data.canTrade).toBe(false);
+    expect(bot.data.currentAction).toBe("");
+  });
+  it("比较任务只发送来源，按原编号查询后只追加一次", async () => {
+    const bot = new Assistant();
+    bot.visible = true;
+    bot.host = vi.fn();
+    const p = { ...shop, kind: "PRODUCT" };
+    reply(
+      { ...opened, capabilities: [...opened.capabilities!, "comparisonV1"] },
+      { ...history },
+      { ...completed, cards: [p, { ...p, id: "2" }] },
+    );
+    await bot.connect();
+    await bot.submit("套餐", "t");
+    expect(bot.data.compareTarget).toBe("t");
+    reply(
+      { turnId: "t", status: "RUNNING", summaries: [] },
+      { turnId: "t", status: "COMPLETED", summaries: ["套餐核算", "路程核验"] },
+    );
+    await bot.compare();
+    await vi.advanceTimersByTimeAsync(550);
+    expect(requests[3]?.url).toMatch(/comparisons\/t$/);
+    expect(requests[4]?.url).toBe(requests[3]?.url);
+    expect(bot.data.messages.filter((m) => m.id === "compare-t")).toHaveLength(
+      1,
+    );
+    expect(bot.data.comparing).toBe(false);
+  });
+  it("补查先刷新原卡再追加总结，不采纳其他轮次的路线", async () => {
+    const bot = new Assistant();
+    bot.visible = true;
+    bot.host = vi.fn();
+    reply(
+      { ...opened, capabilities: [...opened.capabilities!, "routePatchV1"] },
+      { ...history },
+      completed,
+    );
+    await bot.connect();
+    await bot.submit("找小吃", "t");
+    bot.origin = {
+      originLabel: "钟楼",
+      originLatitude: 34,
+      originLongitude: 108,
+    };
+    reply({ ...running, turnId: "r" });
+    await bot.submit("补查上轮推荐的路线", "r", false, "t");
+    const patches = [
+      {
+        ...shop,
+        longitude: 108.1,
+        latitude: 34.1,
+        routeMeters: 550,
+        routeSeconds: 480,
+        originLabel: "钟楼",
+        travelMode: "WALK",
+      },
+    ];
+    streams[0]!.chunk(
+      frame(1, "routePatch", { sourceTurnId: "wrong", patches }, "r"),
+    );
+    expect(bot.data.messages[1]?.cards?.[0]?.route).toBe("");
+    streams[0]!.chunk(
+      frame(2, "routePatch", { sourceTurnId: "t", patches }, "r"),
+    );
+    expect(bot.data.messages[1]?.cards?.[0]?.route).toContain("8分钟");
+    expect(bot.data.messages.length).toBe(3);
+    reply({
+      ...completed,
+      turnId: "r",
+      contextVersion: 2,
+      cards: patches,
+      caption: "已补充路线",
+    });
+    streams[0]!.chunk(
+      frame(
+        3,
+        "text",
+        { blockId: "r-1", ordinal: 1, text: "已补充路线" },
+        "r",
+      ) + frame(4, "done", {}, "r"),
+    );
+    await vi.advanceTimersByTimeAsync(100);
+    expect(
+      bot.data.messages.filter((m) => m.text === "已补充路线"),
+    ).toHaveLength(1);
+    expect(bot.data.messages.flatMap((m) => m.cards || [])).toHaveLength(1);
+    expect(bot.data.pendingTurn).toBe("");
+  });
+  it("起点补查只更新上轮卡片路线，不改价格、不生成交易按钮、不重复展示", async () => {
+    const bot = new Assistant();
+    bot.visible = true;
+    bot.host = vi.fn();
+    reply(
+      { ...opened, capabilities: [...opened.capabilities!, "routePatchV1"] },
+      { ...history },
+      completed,
+    );
+    await bot.connect();
+    await bot.submit("找小吃", "t");
+    expect(bot.data.routeTarget).toBe("t");
+    bot.origin = {
+      originLabel: "钟楼",
+      originLatitude: 34,
+      originLongitude: 108,
+    };
+    bot.data.originLabel = "钟楼";
+    bot.data.draft = "保留草稿";
+    reply({
+      ...completed,
+      turnId: undefined,
+      revision: 2,
+      contextVersion: 2,
+      caption: "已补充路线",
+      cards: [
+        {
+          ...shop,
+          longitude: 108.1,
+          latitude: 34.1,
+          routeMeters: 550,
+          routeSeconds: 480,
+          originLabel: "钟楼",
+          travelMode: "WALK",
+          payAmount: 1,
+          actionId: "invalid",
+        },
+      ],
+    });
+    await bot.supplementRoutes();
+    expect(requests[requests.length - 1]?.data).toMatchObject({
+      routeSourceTurnId: "t",
+      contextVersion: 1,
+    });
+    const cards = bot.data.messages.flatMap((m) => m.cards || []);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.route).toContain("8分钟");
+    expect(cards[0]?.payAmount).toBe(3200);
+    expect(cards[0]?.actionId).toBe("");
+    expect(bot.data.messages[bot.data.messages.length - 1]?.text).toBe(
+      "已补充路线",
+    );
+    expect(bot.data.draft).toBe("保留草稿");
+  });
   it("第二家尚未到达，第一家已经可打开，追问保留已展示部分并打断旧轮", async () => {
     const { bot, sink } = await start();
     streams[0]!.chunk(reason + card);
@@ -229,6 +416,71 @@ describe("一份会话的渐进呈现与多端同步", () => {
     expect(bot.data.pendingTurn).toBe("");
     expect(bot.data.messages[1]?.cards).toHaveLength(1);
     expect(bot.active?.contextVersion).toBe(1);
+  });
+  it("V2 收起后按原游标恢复反馈编号、澄清和卡片，期间不重复轮询", async () => {
+    const bot = new Assistant();
+    bot.visible = true;
+    const sink = vi.fn();
+    bot.host = sink;
+    reply(
+      { ...opened, capabilities: [...opened.capabilities!, "turnEventsV2"] },
+      { ...history },
+      running,
+    );
+    await bot.connect();
+    await bot.submit("我要这个", "t");
+    streams[0]!.chunk(reason);
+    bot.detach(sink);
+    reply({ ...completed, seq: 3 });
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(requests).toHaveLength(5);
+    bot.attach(
+      vi.fn(),
+      { type: "SHOP", id: shop.id, title: shop.title },
+      vi.fn(),
+    );
+    expect(requests[requests.length - 1]?.url).toMatch(/afterSeq=1$/);
+    reply({ ...completed, seq: 3 });
+    streams[1]!.chunk(
+      card +
+        frame(3, "done", {
+          filters: { people: "2人" },
+          question: "QUANTITY",
+          traceId: "ccd04f36-a52c",
+        }),
+    );
+    await vi.advanceTimersByTimeAsync(100);
+    expect(bot.data.pendingTurn).toBe("");
+    expect(bot.data.messages).toHaveLength(2);
+    expect(bot.data.messages[1]?.cards).toHaveLength(1);
+    expect(bot.data.traceId).toBe("ccd04f36-a52c");
+    expect(bot.data.question).toBe("QUANTITY");
+    expect(bot.data.chips).toEqual([{ key: "people", label: "2人" }]);
+    expect(requests.filter((r) => r.url.endsWith("/turns"))).toHaveLength(1);
+  });
+  it("收起后只读查询结果并提醒，重新打开不重复问", async () => {
+    const { observeAssistantStatus } =
+      await import("../miniprogram/store/assistant-lifecycle");
+    const { bot, sink } = await start();
+    const states: string[] = [];
+    const off = observeAssistantStatus((status) => states.push(status));
+    bot.detach(sink);
+    reply(completed);
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(requests[requests.length - 1]?.method).toBe("GET");
+    expect(states).toContain("查询中");
+    expect(states).toContain("有新结果");
+    expect(bot.data.pendingTurn).toBe("");
+    bot.attach(
+      vi.fn(),
+      { type: "SHOP", id: shop.id, title: shop.title },
+      vi.fn(),
+    );
+    expect(states[states.length - 1]).toBe("");
+    expect(
+      requests.filter((r) => r.method === "POST" && r.url.endsWith("/turns")),
+    ).toHaveLength(1);
+    off();
   });
   it("收起保留草稿，重新打开只订阅原轮，停止不删除整个会话", async () => {
     const { bot, sink } = await start();
@@ -463,4 +715,32 @@ describe("提交回执尚未到达", () => {
     expect(streams).toHaveLength(0);
     expect(bot.data.pendingTurn).toBe("");
   });
+});
+
+it("连续打断二十轮时每轮只订阅一次，所有已中止连接的迟到片段均被忽略", async () => {
+  const { bot } = await start();
+  for (let n = 0; n < 20; n++) {
+    const id = n ? "turn-" + n : "t",
+      next = "turn-" + (n + 1);
+    const old = streams[n]!;
+    old.chunk(
+      frame(
+        1,
+        "text",
+        { ...first, blockId: id + "-1", text: "第" + n + "轮" },
+        id,
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(60);
+    expect(bot.data.pendingTurn).toBe(id);
+    reply({ ...running, turnId: next, revision: n + 2 });
+    await bot.submit("继续查看第" + (n + 1) + "个建议", next);
+    expect(old.abort).toHaveBeenCalledTimes(1);
+    old.chunk(
+      frame(2, "text", { ...first, blockId: id + "-2", text: "过时消息" }, id),
+    );
+    expect(bot.data.pendingTurn).toBe(next);
+  }
+  expect(streams).toHaveLength(21);
+  expect(JSON.stringify(bot.data.messages)).not.toContain("过时消息");
 });

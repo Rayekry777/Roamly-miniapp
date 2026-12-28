@@ -9,13 +9,20 @@ Component({
     waiting: Boolean,
     transcript: String,
   },
-  data: { speak: false },
+  data: { speak: false, hasText: false },
   observers: {
+    value(text: string) {
+      const hasText = !!text?.trim();
+      if (this.data.hasText !== hasText) this.setData({ hasText });
+    },
     voice(available: boolean) {
       if (!available) this.setData({ speak: false });
     },
   },
   methods: {
+    resize() {
+      this.triggerEvent("inputaction", { action: "resize" });
+    },
     edit(e: WechatMiniprogram.Input) {
       this.triggerEvent("inputaction", {
         action: "draft",
@@ -35,8 +42,9 @@ Component({
       this.triggerEvent("inputaction", { action: "stop" });
     },
     toggle() {
-      if (!this.data.recording && !this.data.waiting)
-        this.setData({ speak: !this.data.speak });
+      if (this.data.recording || this.data.waiting) return;
+      if (!this.data.speak) wx.hideKeyboard?.();
+      this.setData({ speak: !this.data.speak }, () => this.resize());
     },
     gesture(e: WechatMiniprogram.TouchEvent) {
       const action = (

@@ -1,6 +1,7 @@
 import {
   activeBackend,
   detectBackends,
+  developmentStorageKey,
   rememberBackend,
   voiceEntryEnabled,
   type Backend,
@@ -70,7 +71,8 @@ Page({
       if (authStore.isLoggedIn()) await signOut();
       else authStore.clear();
       rememberBackend(code);
-      wx.removeStorageSync("roamly_satoken_v1_" + code + "_dev");
+      wx.removeStorageSync(developmentStorageKey("roamly_wx_token_v1", code));
+      wx.removeStorageSync(developmentStorageKey("roamly_local_owner", code));
       wx.restartMiniProgram({
         path: "/pages/home/index",
         fail: () =>

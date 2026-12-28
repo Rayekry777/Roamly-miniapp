@@ -7,8 +7,8 @@ import {
   type Card,
   type Reply,
   type Session,
-} from "../miniprogram/package-ai/services/assistant";
-import { AudioChannel } from "../miniprogram/package-ai/services/audio";
+} from "../miniprogram/services/assistant";
+import { AudioChannel } from "../miniprogram/services/assistant-audio";
 import {
   observeDetail,
   favoriteShop,
@@ -186,6 +186,9 @@ describe("助手对话端到端离线契约", () => {
       "turnEventsV1",
       "interruptV1",
       "historyV1",
+      "routePatchV1",
+      "comparisonV1",
+      "turnEventsV2",
     ]);
     const stage = {
       status: "RUNNING",
@@ -301,6 +304,8 @@ describe("助手对话端到端离线契约", () => {
       },
     );
     await page.submit("买第二个", "turn");
+    expect(page.data.quick).toEqual(["修改份数", "算了"]);
+    expect(page.data.messages.at(-1)?.badge).toBe("核价完成 · 待确认");
     const deadline = page.actionDeadline;
     await vi.advanceTimersByTimeAsync(20000);
     await page.submit("确认下单", "turn2");

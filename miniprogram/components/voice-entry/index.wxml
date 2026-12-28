@@ -1,11 +1,12 @@
-<view wx:if="{{enabled}}" class="entry {{compact?'small':''}} {{disabled?'disabled':''}}" hover-class="pressed" catch:tap="open" aria-role="button" aria-label="{{label}}，{{hint}}">
+<view wx:if="{{enabled}}" class="entry {{disabled?'disabled':''}}" hover-class="pressed" catch:tap="open" aria-role="button" aria-label="{{label}}，{{status||hint}}">
   <view class="sound"><view/><view/><view/><view/><view/></view>
   <view class="label">{{label}}</view>
-  <view class="hint" wx:if="{{!compact}}">{{hint}}</view>
-  <t-icon wx:if="{{!compact}}" name="chevron-right" size="32rpx" color="#ae3b33" />
+  <view class="hint {{status?'state':''}}">{{status||hint}}</view>
+  <view wx:if="{{status==='有新结果'||status==='部分结果可查看'}}" class="dot"/>
+  <t-icon name="chevron-right" size="32rpx" color="#ae3b33" />
 </view>
 <root-portal wx:if="{{opened}}">
   <page-container show="{{showSheet}}" position="bottom" duration="{{220}}" z-index="{{3000}}" overlay close-on-slide-down="{{false}}" bind:clickoverlay="close" bind:afterleave="removed" custom-style="background:transparent;overflow:hidden;">
-    <assistant-panel sheet source="{{type}}" reference="{{target}}" context-title="{{contextTitle}}" bind:close="close" bind:order="refresh"/>
+    <assistant-panel id="sheet-assistant" sheet source="{{openedType}}" reference="{{openedTarget}}" context-title="{{openedTitle}}" bind:close="close" bind:order="refresh"/>
   </page-container>
 </root-portal>
